@@ -106,6 +106,14 @@
     .estrellas { color: #E2A31B; letter-spacing: 1px; }
     .vacio { text-align: center; color: var(--dim); padding: 50px 16px; background: var(--card); border-radius: 20px; grid-column: 1/-1; }
 
+    /* Galería */
+    .galeria-fotos { columns: 3 280px; column-gap: 14px; }
+    .galeria-fotos figure { margin: 0 0 14px; break-inside: avoid; position: relative; border-radius: 18px; overflow: hidden; cursor: zoom-in; box-shadow: var(--sombra); background: var(--arena-dim); }
+    .galeria-fotos img { width: 100%; height: auto; transition: transform .5s; }
+    .galeria-fotos figure:hover img { transform: scale(1.04); }
+    .galeria-fotos figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 14px 12px; color: #fff; font-weight: 700; font-size: 14.5px; background: linear-gradient(transparent, rgba(0,0,0,.65)); }
+    .visor .pie { position: absolute; bottom: 52px; color: #fff; font-weight: 700; font-size: 16px; text-align: center; left: 60px; right: 60px; }
+
     /* Info */
     .info { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
     .panel { background: var(--card); border-radius: 22px; padding: 24px; box-shadow: var(--sombra); }
@@ -244,7 +252,7 @@
 <body>
   <nav class="nav"><div class="wrap">
     <a class="marca" href="#" id="marca"><img id="nav-logo" alt="" hidden/><span id="nav-nombre">Cabañas</span></a>
-    <div class="menu"><a href="#cabanas">Cabañas</a><a class="ocultable" href="#info">Información</a><a class="ocultable" href="#resenas">Comentarios</a></div>
+    <div class="menu"><a href="#cabanas">Cabañas</a><a class="ocultable" href="#galeria" id="nav-galeria" hidden>Galería</a><a class="ocultable" href="#info">Información</a><a class="ocultable" href="#resenas">Comentarios</a></div>
   </div></nav>
 
   <header class="hero sin-foto" id="hero"><div class="wrap">
@@ -265,6 +273,11 @@
       <div class="titulo-sec"><div class="kicker">Nuestras cabañas</div><h2 class="serif">Elige tu cabaña</h2><p>Revisa las fotos, la disponibilidad y reserva en línea. Te confirmamos por WhatsApp.</p></div>
       <div id="aviso-busqueda"></div>
       <div class="lista" id="lista"></div>
+    </div></section>
+
+    <section class="bloque" id="galeria" style="padding-top:0" hidden><div class="wrap">
+      <div class="titulo-sec"><div class="kicker">Galería</div><h2 class="serif">Las cabañas y sus alrededores</h2><p>Saltos de agua, río, montaña y naturaleza a pasos de tu cabaña.</p></div>
+      <div class="galeria-fotos" id="galeria-fotos"></div>
     </div></section>
 
     <section class="bloque" id="info" style="padding-top:0"><div class="wrap">
@@ -434,6 +447,13 @@ function aplicarMarca() {
   $("pie-legal").textContent = `© ${new Date().getFullYear()} ${E.nombre}`;
   $("pie").hidden = false;
   $("r-cabana").innerHTML = `<option value="">General</option>` + cabanas.map(c => `<option value="${esc(c.id)}">${esc(c.nombre)}</option>`).join("");
+}
+
+let galeria = [];
+function pintarGaleria() {
+  galeria = (E.galeria || []).map(g => ({ url: imgSegura(g && g.url), titulo: (g && g.titulo) || "" })).filter(g => g.url);
+  $("galeria").hidden = $("nav-galeria").hidden = !galeria.length;
+  $("galeria-fotos").innerHTML = galeria.map((g, k) => `<figure data-k="${k}"><img src="${esc(g.url)}" alt="${esc(g.titulo)}" loading="lazy"/>${g.titulo ? `<figcaption>${esc(g.titulo)}</figcaption>` : ""}</figure>`).join("");
 }
 
 function tarjetaHTML(c) {
@@ -664,9 +684,9 @@ function cerrar() {
   history.replaceState(null, "", location.pathname + location.search);
 }
 
-function verFoto(fotos, k) {
+function verFoto(fotos, k, titulos) {
   const pintar = () => {
-    $("visor-raiz").innerHTML = `<div class="visor" id="visor"><img src="${esc(fotos[k])}" alt=""/>${fotos.length > 1 ? `<button class="izq" aria-label="Anterior">‹</button><button class="der" aria-label="Siguiente">›</button><div class="n">${k + 1} / ${fotos.length}</div>` : ""}<button class="x" aria-label="Cerrar">✕</button></div>`;
+    $("visor-raiz").innerHTML = `<div class="visor" id="visor"><img src="${esc(fotos[k])}" alt=""/>${titulos && titulos[k] ? `<div class="pie">${esc(titulos[k])}</div>` : ""}${fotos.length > 1 ? `<button class="izq" aria-label="Anterior">‹</button><button class="der" aria-label="Siguiente">›</button><div class="n">${k + 1} / ${fotos.length}</div>` : ""}<button class="x" aria-label="Cerrar">✕</button></div>`;
     $("visor").onclick = e => {
       if (e.target.classList.contains("izq")) { k = (k - 1 + fotos.length) % fotos.length; pintar(); }
       else if (e.target.classList.contains("der")) { k = (k + 1) % fotos.length; pintar(); }
@@ -680,6 +700,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape") { if ($("visor-raiz").innerHTML) $("visor-raiz").innerHTML = ""; else if ($("modal-raiz").innerHTML) cerrar(); }
 });
 
+$("galeria-fotos").addEventListener("click", e => { const f = e.target.closest("figure"); if (f) verFoto(galeria.map(g => g.url), Number(f.dataset.k), galeria.map(g => g.titulo)); });
 $("lista").addEventListener("click", e => { const t = e.target.closest(".tarjeta"); if (t) abrir(t.dataset.id); });
 $("lista").addEventListener("keydown", e => { const t = e.target.closest(".tarjeta"); if (t && e.key === "Enter") abrir(t.dataset.id); });
 $("b-llegada").addEventListener("change", () => { const v = $("b-llegada").value; if (v) { $("b-salida").min = sumar(v, 1); if (!$("b-salida").value || $("b-salida").value <= v) $("b-salida").value = sumar(v, 2); } });
@@ -710,7 +731,7 @@ async function cargar(silencioso) {
   const d = await rpc("web_cabanas", { p_slug: slug });
   if (!d) throw new Error("no-existe");
   E = d.empresa; cabanas = d.cabanas || []; ocupado = d.ocupado || []; resenas = d.resenas || [];
-  if (!silencioso) aplicarMarca();
+  if (!silencioso) { aplicarMarca(); pintarGaleria(); }
   pintarLista(); pintarResenas();
 }
 

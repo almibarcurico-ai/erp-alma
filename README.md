@@ -21,6 +21,7 @@ Una empresa con **tipo de negocio “Cabañas / arriendo por noche”** (Configu
 
 - **Página de reservas** en `/reservas/<slug>` (el enlace que se envía a los clientes): cabañas con fotos, comodidades, capacidad y precio por noche; calendario de disponibilidad; reserva en línea con el total calculado (tarifa normal o de temporada alta, mínimo de noches, capacidad); botón de WhatsApp para dudas; comentarios con estrellas (se publican cuando el administrador los aprueba; con el código de reserva salen como “estadía verificada”).
 - **Reservas**: calendario por cabaña, reservas por confirmar (las de la web), próximas e historial; confirmar, registrar abono o pago, cancelar, bloquear fechas y mensajes de WhatsApp listos (datos de pago, confirmación, recordatorio de llegada, pedir comentario).
+- **Galería de fotos** (Configuración → Galería de fotos): fotos con título de las cabañas y del entorno, en una sección de la página con visor.
 - Cada cabaña es una unidad con `alojamiento` (tarifa, tarifa alta, capacidad, mínimo de noches, comodidades). Las reglas generales (check-in/out, % de abono, temporadas, datos de pago, reglas de la casa) van en `empresas.web`.
 - El público solo llama a `web_cabanas`, `web_reservar` y `web_resena`. El precio lo calcula el servidor y la base impide fechas cruzadas en una misma cabaña.
 
@@ -53,5 +54,6 @@ Proyecto Supabase `qipo-arriendos`. Las migraciones están en `supabase/migratio
 | `20261025000000_contrato_al_dia_hasta.sql` | aplicada |
 | `20261026000000_fotos_privadas_inventario.sql` | aplicada |
 | `20261130000000_cabanas_reservas.sql` | aplicada |
+| `20261130010000_cabanas_galeria.sql` | aplicada |
 
 Los administradores de plataforma (Torre de Control HM) se cargan en `privado.admins_invitados` directamente en la base y quedan activos al registrarse con ese correo. La función `plataforma_empresas()` resume cada empresa cliente (plan, estado, unidades, ingreso mensual). Todo lo de plataforma exige verificación en dos pasos, y Soporte HM entra a una empresa solo con un acceso temporal de 2 horas (`abrir_acceso_soporte`) que el cliente ve en su bitácora.
