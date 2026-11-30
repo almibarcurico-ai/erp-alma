@@ -15,6 +15,17 @@ Plataforma de gestión de arriendos para propiedades y centros comerciales. Es u
 - **Cuentas en la nube (Supabase)**: cada empresa cliente se registra sola con 14 días de prueba y ve solo sus datos. Roles por empresa: **super administrador** (todo), **administrador** (todo salvo los super administradores) y, en las corredoras, **corredor** (opera la cartera y cobra un % de la comisión de administración de las propiedades a su cargo; no ve datos bancarios ni liquidaciones). Los cambios se ven en tiempo real en todos los equipos y todo queda en la bitácora; las acciones sensibles las registra el servidor.
 - La **UF** se actualiza automáticamente desde mindicador.cl, y también se puede ingresar a mano.
 
+### Cabañas: arriendo por noche (`arriendos/reservas/`)
+
+Una empresa con **tipo de negocio “Cabañas / arriendo por noche”** (Configuración) cambia el menú a **Reservas** y **Comentarios**:
+
+- **Página de reservas** en `/reservas/<slug>` (el enlace que se envía a los clientes): cabañas con fotos, comodidades, capacidad y precio por noche; calendario de disponibilidad; reserva en línea con el total calculado (tarifa normal o de temporada alta, mínimo de noches, capacidad); botón de WhatsApp para dudas; comentarios con estrellas (se publican cuando el administrador los aprueba; con el código de reserva salen como “estadía verificada”).
+- **Reservas**: calendario por cabaña, reservas por confirmar (las de la web), próximas e historial; confirmar, registrar abono o pago, cancelar, bloquear fechas y mensajes de WhatsApp listos (datos de pago, confirmación, recordatorio de llegada, pedir comentario).
+- Cada cabaña es una unidad con `alojamiento` (tarifa, tarifa alta, capacidad, mínimo de noches, comodidades). Las reglas generales (check-in/out, % de abono, temporadas, datos de pago, reglas de la casa) van en `empresas.web`.
+- El público solo llama a `web_cabanas`, `web_reservar` y `web_resena`. El precio lo calcula el servidor y la base impide fechas cruzadas en una misma cabaña.
+
+Primera empresa: **Cabañas Aires de Lobeño** → `/reservas/aires-de-lobeno`.
+
 ### Base de datos
 
 Proyecto Supabase `qipo-arriendos`. Las migraciones están en `supabase/migrations/`:
@@ -41,5 +52,6 @@ Proyecto Supabase `qipo-arriendos`. Las migraciones están en `supabase/migratio
 | `20261024000000_roles_corredores_seguridad.sql` | aplicada (reemplaza las políticas; `20261020020000_optimizar_politicas.sql` queda superada) |
 | `20261025000000_contrato_al_dia_hasta.sql` | aplicada |
 | `20261026000000_fotos_privadas_inventario.sql` | aplicada |
+| `20261130000000_cabanas_reservas.sql` | aplicada |
 
 Los administradores de plataforma (Torre de Control HM) se cargan en `privado.admins_invitados` directamente en la base y quedan activos al registrarse con ese correo. La función `plataforma_empresas()` resume cada empresa cliente (plan, estado, unidades, ingreso mensual). Todo lo de plataforma exige verificación en dos pasos, y Soporte HM entra a una empresa solo con un acceso temporal de 2 horas (`abrir_acceso_soporte`) que el cliente ve en su bitácora.
