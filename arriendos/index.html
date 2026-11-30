@@ -4427,6 +4427,8 @@ function ConfigView() {
 
       <CabanasCard />
 
+      {esCabanas(st) && <GaleriaCard />}
+
       <WebCard />
 
       <div className="card">
@@ -4868,6 +4870,46 @@ function CabanasCard() {
           </div>))}
         <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={guardar}>Guardar</button>
       </>}
+    </div>
+  );
+}
+
+// Galería de la página de reservas: fotos de las cabañas y del entorno, con título
+function GaleriaCard() {
+  const { st, update, toast } = useApp();
+  const [fotos, setFotos] = useState(() => (st.empresa.web.galeria || []).map(g => ({ ...g })));
+  const [subiendo, setSubiendo] = useState(0);
+  const elegir = async e => {
+    const archivos = [...e.target.files].filter(f => /^image\//.test(f.type)); e.target.value = "";
+    setSubiendo(archivos.length);
+    for (const f of archivos) {
+      try { const url = await subirFoto(st.empresa.id, await comprimirImagen(f, 1600, 0.8)); setFotos(x => [...x, { url, titulo: f.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").slice(0, 60) }]); }
+      catch (err) { toast("No se pudo subir " + f.name + ": " + mensajeError(err)); }
+      setSubiendo(n => n - 1);
+    }
+  };
+  const mover = (i, d) => setFotos(x => { const n = [...x]; const j = i + d; if (j < 0 || j >= n.length) return x; [n[i], n[j]] = [n[j], n[i]]; return n; });
+  const guardar = () => { update(s => { s.empresa = { ...s.empresa, web: { ...s.empresa.web, galeria: fotos.map(f => ({ url: f.url, titulo: (f.titulo || "").trim() })) } }; }, `Actualizó la galería de fotos (${fotos.length})`); toast("Galería guardada"); };
+  return (
+    <div className="card">
+      <div className="row between"><div className="h2" style={{ margin: 0 }}>Galería de fotos</div>
+        <label className="btn btn-ghost btn-sm" style={{ cursor: "pointer" }}>{subiendo ? `Subiendo ${subiendo}…` : "+ Subir fotos"}<input type="file" accept="image/*" multiple hidden disabled={!!subiendo} onChange={elegir} /></label></div>
+      <div className="muted" style={{ margin: "6px 0 12px" }}>Se muestra en la página de reservas: cabañas, tinajas, el río, saltos y paseos cercanos, fotos con nieve… Ponle un título a cada una (ej: “Salto La Placeta”, “Siete Tazas”). Usa fotos propias o con permiso de su autor.</div>
+      {!fotos.length ? <div className="muted">Aún no hay fotos en la galería.</div> : (
+        <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill,minmax(180px,1fr))", gap: 10 }}>
+          {fotos.map((f, i) => (
+            <div key={f.url + i} style={{ border: `1px solid ${C.border}`, borderRadius: 10, overflow: "hidden", background: "#fff" }}>
+              <img src={f.url} alt="" style={{ width: "100%", aspectRatio: "4/3", objectFit: "cover", display: "block" }} />
+              <div style={{ padding: 8 }}>
+                <input className="input" value={f.titulo || ""} placeholder="Título" onChange={e => setFotos(x => x.map((y, j) => j === i ? { ...y, titulo: e.target.value } : y))} />
+                <div className="row between" style={{ marginTop: 6 }}>
+                  <div className="row"><button className="btn btn-ghost btn-sm" disabled={!i} onClick={() => mover(i, -1)}>←</button><button className="btn btn-ghost btn-sm" disabled={i === fotos.length - 1} onClick={() => mover(i, 1)}>→</button></div>
+                  <button className="btn btn-danger btn-sm" onClick={() => setFotos(x => x.filter((_, j) => j !== i))}>Quitar</button>
+                </div>
+              </div>
+            </div>))}
+        </div>)}
+      <button className="btn btn-primary" style={{ marginTop: 12 }} disabled={!!subiendo} onClick={guardar}>Guardar galería</button>
     </div>
   );
 }
