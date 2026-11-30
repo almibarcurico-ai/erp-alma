@@ -579,7 +579,7 @@ const vacio = v => v == null ? "" : v;
 
 async function cargarEmpresa(E) {
   const f = t => () => sb.from(t).select("*").eq("empresa_id", E);
-  const [emp, sus, props, unis, cons, pags, abns, docs, ints, bit, mies, invs, plns, dueños, bancos, liqs, reajs, cfg] = await Promise.all([
+  const [emp, sus, props, unis, cons, pags, abns, docs, ints, bit, mies, invs, plns, dueños, bancos, liqs, reajs, cfg, ress, rsns] = await Promise.all([
     q(sb.from("empresas").select("*").eq("id", E).single()),
     q(sb.from("suscripciones").select("*, planes(*)").eq("empresa_id", E).maybeSingle()),
     todas(() => f("propiedades")().order("creado")),
@@ -598,11 +598,13 @@ async function cargarEmpresa(E) {
     todas(() => f("liquidaciones")().order("creado", { ascending: false })), // ídem
     todas(f("reajustes")),
     sb.from("plataforma_config").select("clave, valor"),
+    todas(() => f("reservas")().order("llegada")),
+    todas(() => f("resenas")().order("creado", { ascending: false })),
   ]);
   const plan = sus && sus.planes;
   const propDeUnidad = Object.fromEntries(unis.map(u => [u.id, u.propiedad_id]));
   return {
-    empresa: { id: emp.id, nombre: emp.nombre, rut: vacio(emp.rut), direccion: vacio(emp.direccion), email: vacio(emp.email), telefono: vacio(emp.telefono), representante: vacio(emp.representante), rutRep: vacio(emp.rut_rep), slug: emp.slug || "", web: emp.web || {} },
+    empresa: { id: emp.id, nombre: emp.nombre, rut: vacio(emp.rut), direccion: vacio(emp.direccion), email: vacio(emp.email), telefono: vacio(emp.telefono), representante: vacio(emp.representante), rutRep: vacio(emp.rut_rep), slug: emp.slug || "", web: emp.web || {}, rubro: emp.rubro || "inmobiliaria" },
     suscripcion: sus ? { planId: sus.plan_id, plan: plan && plan.nombre, maxUnidades: plan && plan.max_unidades, maxUsuarios: plan && plan.max_usuarios,
       funciones: (plan && plan.funciones) || [], precioCLP: sus.precio_clp_pactado ?? (plan && plan.precio_clp), ciclo: sus.ciclo || "mensual",
       estado: sus.estado, pruebaHasta: sus.prueba_hasta, vigenteHasta: sus.vigente_hasta } : null,
@@ -626,7 +628,7 @@ async function cargarEmpresa(E) {
         return {
           id: u.id, nombre: u.nombre, categoria: u.categoria, m2: vacio(u.m2), dormitorios: vacio(u.dormitorios), banos: vacio(u.banos),
           estacionamientos: vacio(u.estacionamientos), descripcion: vacio(u.descripcion), precioUF: vacio(u.precio_uf), fotos: u.fotos || [], servicios: u.servicios || {}, inventario: u.inventario || [],
-          publicar: u.publicar !== false, operacion: u.operacion || "arriendo", precioVentaUF: vacio(u.precio_venta_uf),
+          publicar: u.publicar !== false, operacion: u.operacion || "arriendo", precioVentaUF: vacio(u.precio_venta_uf), alojamiento: u.alojamiento || {},
           contrato: vig ? aContrato(vig, pags, abns, reajs) : null,
           historial: cons.filter(c => c.unidad_id === u.id && !c.vigente).map(c => aContrato(c, pags, abns, reajs)),
         };
@@ -635,6 +637,11 @@ async function cargarEmpresa(E) {
     documentos: docs.map(d => ({ id: d.id, propId: propDeUnidad[d.unidad_id], unidadId: d.unidad_id, tipo: d.tipo, titulo: d.titulo, fecha: d.creado.slice(0, 10), autor: d.autor_nombre || "", html: d.html })),
     interesados: ints.map(x => ({ id: x.id, nombre: vacio(x.nombre), telefono: vacio(x.telefono), email: vacio(x.email), nota: vacio(x.nota), canal: vacio(x.canal), por: x.por_nombre || "", propId: propDeUnidad[x.unidad_id], unidadId: x.unidad_id, fecha: x.creado.slice(0, 10), creado: x.creado })),
     bitacora: bit.map(b => ({ t: Date.parse(b.creado), u: b.usuario || "—", a: b.accion })),
+    // Reservas y comentarios (cabañas): se escriben directo en la base, no pasan por sincronizar()
+    reservas: ress.map(r => ({ id: r.id, unidadId: r.unidad_id, codigo: r.codigo, tipo: r.tipo, estado: r.estado, origen: r.origen, llegada: r.llegada, salida: r.salida,
+      noches: nochesEntre(r.llegada, r.salida), personas: r.personas || "", nombre: r.nombre || "", telefono: r.telefono || "", email: r.email || "", mensaje: r.mensaje || "",
+      nota: r.nota || "", total: r.total, abono: r.abono, pagado: r.pagado, creado: r.creado })),
+    resenas: rsns.map(r => ({ id: r.id, unidadId: r.unidad_id, nombre: r.nombre, nota: r.nota, comentario: r.comentario, respuesta: r.respuesta || "", publicada: r.publicada, verificada: r.verificada, creado: r.creado })),
   };
 }
 
@@ -642,7 +649,7 @@ async function cargarEmpresa(E) {
 function filas(st, E) {
   const t = { empresas: new Map(), propietarios: new Map(), propietarios_banco: new Map(), propiedades: new Map(), unidades: new Map(), contratos: new Map(), reajustes: new Map(), pagos: new Map(), abonos: new Map(), documentos: new Map(), interesados: new Map() };
   const e = st.empresa, n = v => v === "" || v == null ? null : v;
-  t.empresas.set(e.id, { id: e.id, nombre: e.nombre, rut: n(e.rut), direccion: n(e.direccion), email: n(e.email), telefono: n(e.telefono), representante: n(e.representante), rut_rep: n(e.rutRep), slug: n(e.slug), web: e.web || {} });
+  t.empresas.set(e.id, { id: e.id, nombre: e.nombre, rut: n(e.rut), direccion: n(e.direccion), email: n(e.email), telefono: n(e.telefono), representante: n(e.representante), rut_rep: n(e.rutRep), slug: n(e.slug), web: e.web || {}, rubro: e.rubro || "inmobiliaria" });
   (st.propietarios || []).forEach(pr => {
     t.propietarios.set(pr.id, { id: pr.id, empresa_id: E, nombre: pr.nombre, rut: n(pr.rut), email: n(pr.email), telefono: n(pr.telefono), domicilio: n(pr.domicilio),
       representante: n(pr.representante), rut_rep: n(pr.rutRep), comision_pct: Number(pr.comisionPct) || 0, comision_iva: pr.comisionIva !== false, notas: n(pr.notas) });
@@ -655,7 +662,7 @@ function filas(st, E) {
     p.unidades.forEach((u, i) => {
       t.unidades.set(u.id, { id: u.id, empresa_id: E, propiedad_id: p.id, nombre: u.nombre, categoria: u.categoria || "otro", m2: num(u.m2), dormitorios: num(u.dormitorios),
         banos: num(u.banos), estacionamientos: num(u.estacionamientos), descripcion: n(u.descripcion), precio_uf: num(u.precioUF), fotos: u.fotos || [], servicios: u.servicios || {}, inventario: u.inventario || [], orden: i,
-        publicar: u.publicar !== false, operacion: u.operacion || "arriendo", precio_venta_uf: num(u.precioVentaUF) });
+        publicar: u.publicar !== false, operacion: u.operacion || "arriendo", precio_venta_uf: num(u.precioVentaUF), alojamiento: u.alojamiento || {} });
       const contratos = [...(u.historial || []).map(c => [c, false]), ...(u.contrato ? [[u.contrato, true]] : [])];
       contratos.forEach(([c, vigente]) => {
         t.contratos.set(c.id, { id: c.id, empresa_id: E, unidad_id: u.id, arrendatario: c.arrendatario, inicio: c.inicio, termino: n(c.termino),
@@ -1730,7 +1737,7 @@ function PropiedadesView() {
   return (
     <div className="grid fade-up" style={{ gap: 14 }}>
       <div className="row between">
-        <div className="h1">Propiedades y centros comerciales</div>
+        <div className="h1">{esCabanas(st) ? "Cabañas" : "Propiedades y centros comerciales"}</div>
         <div className="row">
           <input className="input" style={{ width: 220 }} placeholder="Buscar…" value={q} onChange={e => setQ(e.target.value)} />
           {puede(user, "editar") && <button className="btn btn-primary" onClick={() => setNueva(true)}>+ Agregar propiedad</button>}
@@ -1744,7 +1751,7 @@ function PropiedadesView() {
               {filas.map(({ p, cp }) => (
                 <tr key={p.id} className="click" onClick={() => abrirFicha(p.id)}>
                   <td><div style={{ fontWeight: 600 }}>{ICONO[p.tipo === "centro" ? "centro" : p.unidades[0]?.categoria]} {p.nombre}</div><div className="muted">{p.direccion}</div></td>
-                  <td>{p.tipo === "centro" ? "Centro comercial" : CATEGORIAS[p.unidades[0]?.categoria]}</td>
+                  <td>{p.tipo === "centro" ? (esCabanas(st) ? "Complejo de cabañas" : "Centro comercial") : CATEGORIAS[p.unidades[0]?.categoria]}</td>
                   <td className="hide-sm">{p.comuna}</td>
                   <td>{p.tipo === "centro" ? `${cp.ocupadas}/${p.unidades.length} ocupados` : (cp.ocupadas ? "Ocupada" : "Libre")}</td>
                   <td><Badge estado={cp.estado} /></td>
@@ -1890,7 +1897,8 @@ function ServiciosFicha({ servicios }) {
 }
 
 function UnidadEditor({ value: u, onChange, esLocal }) {
-  const { user, uf } = useApp();
+  const { st, user, uf } = useApp();
+  const cabana = esCabanas(st);
   const upd = (k, v) => onChange({ ...u, [k]: v });
   const c = u.contrato;
   const updC = (k, v) => {
@@ -1924,22 +1932,23 @@ function UnidadEditor({ value: u, onChange, esLocal }) {
         {(!esLocal || ["depto", "casa"].includes(u.categoria)) && <Campo label="Dormitorios"><input className="input" type="number" value={u.dormitorios} onChange={e => upd("dormitorios", e.target.value)} /></Campo>}
         <Campo label="Baños"><input className="input" type="number" value={u.banos} onChange={e => upd("banos", e.target.value)} /></Campo>
         <Campo label="Estacionamientos"><input className="input" type="number" value={u.estacionamientos} onChange={e => upd("estacionamientos", e.target.value)} /></Campo>
-        <Campo label="Se ofrece en">
+        {!cabana && <Campo label="Se ofrece en">
           <select className="select" value={u.operacion || "arriendo"} onChange={e => upd("operacion", e.target.value)}>
             {Object.entries(OPERACIONES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </select>
-        </Campo>
-        {(u.operacion || "arriendo") !== "venta" && <Campo label="Precio arriendo mensual (UF)"><input className="input" type="number" step="0.01" value={u.precioUF} onChange={e => upd("precioUF", e.target.value)} /></Campo>}
-        {(u.operacion || "arriendo") !== "arriendo" && <Campo label="Precio venta (UF)"><input className="input" type="number" step="0.01" value={u.precioVentaUF || ""} onChange={e => upd("precioVentaUF", e.target.value)} /></Campo>}
-        <Campo label="Página web"><label className="switch" style={{ marginTop: 9 }}><input type="checkbox" checked={u.publicar !== false} onChange={e => upd("publicar", e.target.checked)} />Publicar cuando esté desocupada</label></Campo>
-        <Campo label="Descripción" span><textarea className="input" rows={2} value={u.descripcion} onChange={e => upd("descripcion", e.target.value)} placeholder="Características para enviar a interesados" /></Campo>
+        </Campo>}
+        {!cabana && (u.operacion || "arriendo") !== "venta" && <Campo label="Precio arriendo mensual (UF)"><input className="input" type="number" step="0.01" value={u.precioUF} onChange={e => upd("precioUF", e.target.value)} /></Campo>}
+        {!cabana && (u.operacion || "arriendo") !== "arriendo" && <Campo label="Precio venta (UF)"><input className="input" type="number" step="0.01" value={u.precioVentaUF || ""} onChange={e => upd("precioVentaUF", e.target.value)} /></Campo>}
+        <Campo label="Página web"><label className="switch" style={{ marginTop: 9 }}><input type="checkbox" checked={u.publicar !== false} onChange={e => upd("publicar", e.target.checked)} />{cabana ? "Mostrar en la página de reservas" : "Publicar cuando esté desocupada"}</label></Campo>
+        <Campo label="Descripción" span><textarea className="input" rows={cabana ? 4 : 2} value={u.descripcion} onChange={e => upd("descripcion", e.target.value)} placeholder={cabana ? "Lo que verán tus clientes: equipamiento, vista, distribución, qué incluye" : "Características para enviar a interesados"} /></Campo>
       </div>
+      {cabana && <><div className="section-title">Tarifa y capacidad</div><AlojamientoEditor value={u.alojamiento} onChange={v => upd("alojamiento", v)} /></>}
       <div className="section-title">Fotos</div>
       <Fotos fotos={u.fotos} onChange={f => upd("fotos", f)} />
-      <div className="section-title">Servicios: luz, agua y gastos comunes</div>
-      <ServiciosEditor value={u.servicios} onChange={v => upd("servicios", v)} />
+      {!cabana && <><div className="section-title">Servicios: luz, agua y gastos comunes</div>
+      <ServiciosEditor value={u.servicios} onChange={v => upd("servicios", v)} /></>}
 
-      <div className="section-title row between">
+      {!cabana && <div className="section-title row between">
         <span>Arriendo</span>
         <label className="switch" style={{ textTransform: "none", letterSpacing: 0, color: C.text, fontWeight: 500 }}>
           <input type="checkbox" checked={!!c} disabled={!!c && !esAdm && (c.pagos || []).length > 0} title={!!c && !esAdm ? "Para dejar la propiedad libre, un administrador usa Terminar contrato en la ficha" : ""} onChange={e => {
@@ -1950,8 +1959,8 @@ function UnidadEditor({ value: u, onChange, esLocal }) {
           }} />
           Ocupada (con contrato)
         </label>
-      </div>
-      {c && (
+      </div>}
+      {!cabana && c && (
         <>
           <div className="label" style={{ marginTop: 4 }}>Arrendatario</div>
           <div className="form-grid">
@@ -2036,6 +2045,7 @@ function UnidadEditor({ value: u, onChange, esLocal }) {
 
 function PropiedadForm({ inicial, onClose }) {
   const { st, update, toast, user } = useApp();
+  const cab = esCabanas(st);
   const [p, setP] = useState(() => inicial ? structuredClone(inicial) : {
     id: uid(), tipo: "propiedad", nombre: "", direccion: "", comuna: "", ciudad: "Santiago", lat: null, lng: null, rol: "", notas: "",
     arrendador: { nombre: "", rut: "", email: "", telefono: "", domicilio: "" }, propietarioId: "", unidades: [unidadVacia()],
@@ -2083,10 +2093,10 @@ function PropiedadForm({ inicial, onClose }) {
   };
 
   return (
-    <Modal titulo={inicial ? `Editar: ${inicial.nombre}` : "Nueva propiedad o centro comercial"} onClose={onClose} ancho={880}
+    <Modal titulo={inicial ? `Editar: ${inicial.nombre}` : cab ? "Nueva cabaña o complejo" : "Nueva propiedad o centro comercial"} onClose={onClose} ancho={880}
       pie={<><button className="btn btn-ghost" onClick={onClose}>Cancelar</button><button className="btn btn-primary" onClick={guardar}>Guardar</button></>}>
       <div className="row" style={{ marginBottom: 14 }}>
-        {[["propiedad", "🏠 Propiedad individual"], ["centro", "🛍️ Centro comercial / edificio con locales"]].map(([k, l]) =>
+        {(cab ? [["propiedad", "🏡 Una cabaña"], ["centro", "🏕️ Complejo con varias cabañas"]] : [["propiedad", "🏠 Propiedad individual"], ["centro", "🛍️ Centro comercial / edificio con locales"]]).map(([k, l]) =>
           <button key={k} type="button" className={"btn " + (p.tipo === k ? "btn-primary" : "btn-ghost")} onClick={() => cambiarTipo(k)}>{l}</button>)}
       </div>
       <div className="form-grid">
@@ -2140,17 +2150,17 @@ function PropiedadForm({ inicial, onClose }) {
         <UnidadEditor value={p.unidades[0]} onChange={u => setP(x => ({ ...x, unidades: [u] }))} />
       ) : (
         <>
-          <div className="section-title row between"><span>Locales ({p.unidades.length})</span>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setLocalEdit(unidadVacia("local", `Local ${p.unidades.length + 1}`))}>+ Agregar local</button>
+          <div className="section-title row between"><span>{cab ? "Cabañas" : "Locales"} ({p.unidades.length})</span>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setLocalEdit(cab ? { ...unidadVacia("casa", `Cabaña ${p.unidades.length + 1}`), alojamiento: { minNoches: 1 } } : unidadVacia("local", `Local ${p.unidades.length + 1}`))}>{cab ? "+ Agregar cabaña" : "+ Agregar local"}</button>
           </div>
-          {!p.unidades.length ? <div className="muted">Agrega los locales del centro comercial.</div> : (
+          {!p.unidades.length ? <div className="muted">{cab ? "Agrega las cabañas del complejo." : "Agrega los locales del centro comercial."}</div> : (
             <div className="table-wrap"><table>
-              <thead><tr><th>Local</th><th>m²</th><th>Arrendatario</th><th className="num">Renta</th><th></th></tr></thead>
+              <thead><tr><th>{cab ? "Cabaña" : "Local"}</th><th>{cab ? "Capacidad" : "m²"}</th><th>{cab ? "Fotos" : "Arrendatario"}</th><th className="num">{cab ? "Tarifa / noche" : "Renta"}</th><th></th></tr></thead>
               <tbody>{p.unidades.map(u => (
                 <tr key={u.id} className="click" onClick={() => setLocalEdit(structuredClone(u))}>
-                  <td style={{ fontWeight: 600 }}>{u.nombre}</td><td>{u.m2 || "—"}</td>
-                  <td>{u.contrato ? u.contrato.arrendatario.nombre : <Badge estado="libre" />}</td>
-                  <td className="num">{u.contrato ? fmtRenta(u.contrato) : "—"}</td>
+                  <td style={{ fontWeight: 600 }}>{u.nombre}</td><td>{cab ? ((u.alojamiento || {}).capacidad ? `${u.alojamiento.capacidad} pers.` : "—") : u.m2 || "—"}</td>
+                  <td>{cab ? (u.fotos || []).length || "Sin fotos" : u.contrato ? u.contrato.arrendatario.nombre : <Badge estado="libre" />}</td>
+                  <td className="num">{cab ? ((u.alojamiento || {}).precioNoche ? fmtCLP(u.alojamiento.precioNoche) : "—") : u.contrato ? fmtRenta(u.contrato) : "—"}</td>
                   <td className="num"><button type="button" className="btn btn-ghost btn-sm">Editar</button></td>
                 </tr>))}
               </tbody></table></div>
@@ -2161,10 +2171,10 @@ function PropiedadForm({ inicial, onClose }) {
       <textarea className="input" rows={2} value={p.notas} onChange={e => upd("notas", e.target.value)} />
 
       {localEdit && (
-        <Modal titulo={`Local: ${localEdit.nombre}`} onClose={() => setLocalEdit(null)} ancho={760}
+        <Modal titulo={`${cab ? "Cabaña" : "Local"}: ${localEdit.nombre}`} onClose={() => setLocalEdit(null)} ancho={760}
           pie={<>
             {p.unidades.some(x => x.id === localEdit.id) && esAdminEmp(user) &&
-              <button className="btn btn-danger" style={{ marginRight: "auto" }} onClick={() => { if (confirm("¿Eliminar este local?")) { setP(x => ({ ...x, unidades: x.unidades.filter(u => u.id !== localEdit.id) })); setLocalEdit(null); } }}>Eliminar local</button>}
+              <button className="btn btn-danger" style={{ marginRight: "auto" }} onClick={() => { if (confirm(cab ? "¿Eliminar esta cabaña?" : "¿Eliminar este local?")) { setP(x => ({ ...x, unidades: x.unidades.filter(u => u.id !== localEdit.id) })); setLocalEdit(null); } }}>Eliminar local</button>}
             <button className="btn btn-ghost" onClick={() => setLocalEdit(null)}>Cancelar</button>
             <button className="btn btn-primary" onClick={() => { setP(x => { const i = x.unidades.findIndex(u => u.id === localEdit.id); const us = [...x.unidades]; if (i >= 0) us[i] = localEdit; else us.push(localEdit); return { ...x, unidades: us }; }); setLocalEdit(null); }}>Listo</button>
           </>}>
@@ -2505,7 +2515,7 @@ function FichaDrawer({ propId, unidadId, onClose }) {
             <button className="icon-btn" onClick={onClose}>✕</button>
           </div>
           <div className="row" style={{ marginTop: 10 }}>
-            {u ? <Badge estado={calcUnidad(u, hoy, uf).estado} /> : <Badge estado={cp.estado} />}
+            {!esCabanas(st) && (u ? <Badge estado={calcUnidad(u, hoy, uf).estado} /> : <Badge estado={cp.estado} />)}
             {puede(user, "editar") && <button className="btn btn-ghost btn-sm" onClick={() => setModal({ t: "editar" })}>✏️ Editar</button>}
             <a className="btn btn-ghost btn-sm" href={`https://www.google.com/maps?q=${p.lat},${p.lng}`} target="_blank" rel="noopener">🗺️ Google Maps</a>
             {esAdm && !u && <button className="btn btn-danger btn-sm" onClick={eliminar}>Eliminar</button>}
@@ -2513,7 +2523,7 @@ function FichaDrawer({ propId, unidadId, onClose }) {
           </div>
         </div>
         <div className="drawer-body">
-          {esCentro && !u ? <FichaCentro p={p} cp={cp} /> : <FichaUnidad p={p} u={u} tab={tab} setTab={setTab} setModal={setModal} />}
+          {esCabanas(st) ? <FichaCabanas p={p} /> : esCentro && !u ? <FichaCentro p={p} cp={cp} /> : <FichaUnidad p={p} u={u} tab={tab} setTab={setTab} setModal={setModal} />}
         </div>
       </div>
       {modal && modal.t === "editar" && <PropiedadForm inicial={p} onClose={() => setModal(null)} />}
@@ -2522,6 +2532,47 @@ function FichaDrawer({ propId, unidadId, onClose }) {
       {modal && modal.t === "compartir" && <CompartirModal p={p} u={u} onClose={() => setModal(null)} />}
       {modal && modal.t === "doc" && <DocumentoModal p={p} u={u} tipoInicial={modal.tipo} doc={modal.doc} onClose={() => setModal(null)} />}
     </>
+  );
+}
+
+// Ficha de un complejo de cabañas (o una cabaña): tarifas, fotos y próximas reservas
+function FichaCabanas({ p }) {
+  const { st, user } = useApp();
+  const [modal, setModal] = useState(null);
+  const hoyISO = toISO(new Date());
+  const enlace = st.empresa.slug && st.empresa.web && st.empresa.web.activa ? urlReservas(st.empresa.slug) : null;
+  return (
+    <div className="grid" style={{ gap: 14 }}>
+      {p.notas && <div className="muted">{p.notas}</div>}
+      {p.unidades.map(u => {
+        const a = u.alojamiento || {};
+        const prox = st.reservas.filter(r => r.unidadId === u.id && activa(r) && r.salida >= hoyISO).sort((x, y) => x.llegada.localeCompare(y.llegada)).slice(0, 4);
+        const foto = (u.fotos || []).map(urlFoto).find(Boolean);
+        return (
+          <div key={u.id} className="card" style={{ padding: 0, overflow: "hidden" }}>
+            {foto ? <img src={foto} className="cover" alt="" /> : <div className="cover-empty">🏡</div>}
+            <div style={{ padding: 14 }}>
+              <div className="row between"><b style={{ fontSize: 15 }}>{p.tipo === "centro" ? u.nombre : p.nombre}</b>{u.publicar === false && <span className="tag" style={{ background: C.bg }}>Oculta en la página</span>}</div>
+              <div className="muted" style={{ margin: "4px 0 8px" }}>{[a.capacidad && `Hasta ${a.capacidad} personas`, u.dormitorios && `${u.dormitorios} dorm.`, u.banos && `${u.banos} baño${u.banos > 1 ? "s" : ""}`, Number(a.minNoches) > 1 && `mín. ${a.minNoches} noches`, `${(u.fotos || []).length} foto${(u.fotos || []).length === 1 ? "" : "s"}`].filter(Boolean).join(" · ")}</div>
+              <dl className="kv">
+                <dt>Tarifa por noche</dt><dd>{a.precioNoche ? fmtCLP(a.precioNoche) : <span style={{ color: "#B91C1C" }}>Sin tarifa: edítala</span>}</dd>
+                {Number(a.precioAlta) > 0 && <><dt>Temporada alta</dt><dd>{fmtCLP(a.precioAlta)}</dd></>}
+                {(a.comodidades || []).length > 0 && <><dt>Comodidades</dt><dd>{a.comodidades.join(", ")}</dd></>}
+              </dl>
+              <div className="label" style={{ marginTop: 12 }}>Próximas reservas</div>
+              {!prox.length ? <div className="muted">Sin reservas próximas.</div> : prox.map(r => (
+                <div key={r.id} className="alert-row" style={{ marginBottom: 6 }} onClick={() => setModal(r)}>
+                  <BadgeRes r={r} /><div style={{ flex: 1 }}>{r.tipo === "bloqueo" ? (r.nota || "Bloqueada") : r.nombre}</div>
+                  <span className="muted">{fmtDiaCorto(r.llegada)} → {fmtDiaCorto(r.salida)}</span></div>))}
+              <div className="row" style={{ marginTop: 10 }}>
+                {!user.soloLectura && <button className="btn btn-primary btn-sm" onClick={() => setModal({ unidadId: u.id })}>+ Reserva</button>}
+                {enlace && <a className="btn btn-ghost btn-sm" href={`${enlace}#c=${u.id}`} target="_blank" rel="noopener">🌐 Ver en la página</a>}
+              </div>
+            </div>
+          </div>);
+      })}
+      {modal && <ReservaModal inicial={modal} onClose={() => setModal(null)} />}
+    </div>
   );
 }
 
@@ -3597,7 +3648,8 @@ function PlanesCard() {
 }
 
 // Página pública de la inmobiliaria: <origen>/web/<slug>
-const urlWeb = slug => `${location.origin}/web/${slug}`;
+const urlWebInmo = slug => `${location.origin}/web/${slug}`;
+const urlWeb = urlWebInmo;
 const aSlug = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
 function WebCard() {
   const { st, update, toast } = useApp();
@@ -3614,24 +3666,27 @@ function WebCard() {
     setSubiendoLogo(false);
   };
   const guardado = st.empresa.slug && st.empresa.web && st.empresa.web.activa;
+  const urlWeb = esCabanas(st) ? urlReservas : urlWebInmo;
   const libres = listarUnidades(st).filter(x => !x.u.contrato && x.u.publicar !== false).length;
   const guardar = () => {
     const slug = aSlug(w.slug);
     if (slug.length < 3) return toast("La dirección debe tener al menos 3 letras o números");
     // sin un teléfono o correo los interesados no tienen cómo escribir (salvo el formulario)
     if (w.activa && !(w.whatsapp || st.empresa.telefono || w.email || st.empresa.email) && !confirm("La página no tiene WhatsApp ni correo de contacto: los interesados solo podrán usar el formulario. ¿Publicarla de todas formas?")) return;
-    const { slug: _, ...web } = w;
-    update(s => { s.empresa = { ...s.empresa, slug, web }; }, `${w.activa ? "Publicó" : "Actualizó"} la página web (${slug})`);
+    // solo los datos de esta tarjeta: lo de reservas (cabañas) se guarda en su propia tarjeta
+    const web = { activa: w.activa, titulo: w.titulo, descripcion: w.descripcion, color: w.color, whatsapp: w.whatsapp, email: w.email, logo: w.logo || "" };
+    update(s => { s.empresa = { ...s.empresa, slug, web: { ...s.empresa.web, ...web } }; }, `${w.activa ? "Publicó" : "Actualizó"} la página web (${slug})`);
     setW(x => ({ ...x, slug }));
     toast(w.activa ? "Página web publicada" : "Guardado (la página está desactivada)");
   };
   return (
     <div className="card">
       <div className="row between">
-        <div className="h2">Página web de la inmobiliaria</div>
+        <div className="h2">{esCabanas(st) ? "Página de reservas" : "Página web de la inmobiliaria"}</div>
         <label className="switch"><input type="checkbox" checked={!!w.activa} onChange={e => set("activa", e.target.checked)} />Publicada</label>
       </div>
-      <div className="muted" style={{ marginBottom: 10 }}>Muestra al público tus propiedades con fotos, características, precio y filtros: las desocupadas ({libres} hoy) disponibles para contactar y las arrendadas con una franja roja de "No disponible". La dirección exacta y los datos de arrendatarios y propietarios nunca se publican. Los contactos del formulario llegan como interesados a la ficha de cada propiedad.</div>
+      {esCabanas(st) ? <div className="muted" style={{ marginBottom: 10 }}>El enlace que envías a tus clientes: ven las cabañas con fotos, comodidades, precios y el calendario de disponibilidad, reservan en línea (queda por confirmar en Reservas), te escriben por WhatsApp y dejan comentarios (se publican cuando los apruebas). Los datos de otros huéspedes nunca se muestran.</div> :
+      <div className="muted" style={{ marginBottom: 10 }}>Muestra al público tus propiedades con fotos, características, precio y filtros: las desocupadas ({libres} hoy) disponibles para contactar y las arrendadas con una franja roja de "No disponible". La dirección exacta y los datos de arrendatarios y propietarios nunca se publican. Los contactos del formulario llegan como interesados a la ficha de cada propiedad.</div>}
       <div className="form-grid">
         <Campo label="Dirección de la página"><input className="input" value={w.slug} onChange={e => set("slug", e.target.value)} onBlur={() => set("slug", aSlug(w.slug))} placeholder="mi-inmobiliaria" /></Campo>
         <Campo label="Título"><input className="input" value={w.titulo} onChange={e => set("titulo", e.target.value)} placeholder={st.empresa.nombre} /></Campo>
@@ -3646,7 +3701,7 @@ function WebCard() {
           </div>
         </Campo>
         <Campo label="Color principal"><input className="input" type="color" style={{ height: 38, padding: 4 }} value={w.color || "#1A3A8A"} onChange={e => set("color", e.target.value)} /></Campo>
-        <Campo label="Presentación" span><textarea className="input" rows={2} value={w.descripcion} onChange={e => set("descripcion", e.target.value)} placeholder="Ej: Corredora de propiedades en Santiago desde 2010. Arriendo y venta de casas, departamentos y locales." /></Campo>
+        <Campo label="Presentación" span><textarea className="input" rows={2} value={w.descripcion} onChange={e => set("descripcion", e.target.value)} placeholder={esCabanas(st) ? "Ej: Cabañas full equipadas para 2 a 8 personas, con tinajas al aire libre, a pasos del río." : "Ej: Corredora de propiedades en Santiago desde 2010. Arriendo y venta de casas, departamentos y locales."} /></Campo>
       </div>
       <div className="muted" style={{ marginTop: 8 }}>Dirección: <b>{urlWeb(aSlug(w.slug) || "…")}</b></div>
       <div className="row" style={{ marginTop: 12 }}>
@@ -4349,8 +4404,10 @@ function ConfigView() {
           {[["nombre", "Razón social"], ["rut", "RUT"], ["direccion", "Domicilio"], ["email", "Correo"], ["telefono", "Teléfono / WhatsApp"], ["representante", "Representante legal"], ["rutRep", "RUT representante"]].map(([k, l]) =>
             <Campo key={k} label={l}><input className="input" value={emp[k] || ""} onChange={e => setEmp({ ...emp, [k]: e.target.value })} /></Campo>)}
         </div>
-        <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={() => { if (!emp.nombre.trim()) return toast("Falta la razón social"); update(s => { s.empresa = { ...emp, slug: s.empresa.slug, web: s.empresa.web }; }, "Actualizó los datos de la empresa"); toast("Guardado"); }}>Guardar</button>
+        <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={() => { if (!emp.nombre.trim()) return toast("Falta la razón social"); update(s => { s.empresa = { ...s.empresa, ...emp, slug: s.empresa.slug, web: s.empresa.web, rubro: s.empresa.rubro }; }, "Actualizó los datos de la empresa"); toast("Guardado"); }}>Guardar</button>
       </div>
+
+      <CabanasCard />
 
       <WebCard />
 
@@ -4396,22 +4453,449 @@ function ConfigView() {
 }
 
 
+// ─── CABAÑAS: RESERVAS POR NOCHE Y COMENTARIOS ───────────────────────────────
+// Empresas con rubro "cabanas": cada unidad es una cabaña con tarifa por noche (unidades.alojamiento)
+// y las estadías van en la tabla reservas (no en contratos). La página pública es /reservas/<slug>.
+const esCabanas = st => !!st && st.empresa.rubro === "cabanas";
+const urlReservas = slug => `${location.origin}/reservas/${slug}`;
+const diaMas = (iso, n) => { const d = parseISO(iso); d.setDate(d.getDate() + n); return toISO(d); };
+const nochesEntre = (a, b) => a && b ? diffDias(parseISO(b), parseISO(a)) : 0;
+const fmtDiaCorto = iso => { const d = parseISO(iso); return `${d.getDate()} ${MESES[d.getMonth()].slice(0, 3)}`; };
+const COMODIDADES = ["Tinaja", "Piscina", "Quincho", "Parrilla", "Cocina equipada", "Wifi", "TV cable", "Estacionamiento", "Ropa de cama", "Toallas", "Calefacción", "Aire acondicionado", "Terraza", "Pet friendly"];
+const EST_RES = {
+  pendiente:  { label: "Por confirmar", color: "#D97706", bg: "#FFFBEB" },
+  confirmada: { label: "Confirmada",    color: "#16A34A", bg: "#F0FDF4" },
+  completada: { label: "Terminada",     color: "#64748B", bg: "#F1F5F9" },
+  cancelada:  { label: "Cancelada",     color: "#B91C1C", bg: "#FEF2F2" },
+  bloqueo:    { label: "Bloqueada",     color: "#475569", bg: "#E2E8F0" },
+};
+const estadoRes = r => r.tipo === "bloqueo" ? "bloqueo" : r.estado;
+function BadgeRes({ r }) {
+  const e = EST_RES[estadoRes(r)];
+  return <span className="tag" style={{ background: e.bg, color: e.color, border: `1px solid ${e.color}33` }}><span className="dot" style={{ background: e.color }} />{e.label}</span>;
+}
+// Misma regla que el servidor (privado.precio_estadia)
+function cotizarEstadia(u, web, llegada, salida) {
+  const a = (u && u.alojamiento) || {}, temporadas = (web && web.temporadas) || [];
+  const n = nochesEntre(llegada, salida);
+  let total = 0;
+  for (let i = 0; i < n; i++) {
+    const d = diaMas(llegada, i);
+    const alta = Number(a.precioAlta) > 0 && temporadas.some(t => t.desde && t.hasta && d >= t.desde && d <= t.hasta);
+    total += alta ? Number(a.precioAlta) : Number(a.precioNoche) || 0;
+  }
+  return { noches: n, total, abono: Math.round(total * (web && web.abonoPct != null ? Number(web.abonoPct) : 30) / 100) };
+}
+const cabanasDe = st => listarUnidades(st).map(({ p, u }) => ({ p, u, nombre: p.tipo === "centro" ? u.nombre : p.nombre }));
+const nombreCabana = (st, id) => (cabanasDe(st).find(x => x.u.id === id) || {}).nombre || "Cabaña eliminada";
+const activa = r => r.estado !== "cancelada";
+
+function mensajesReserva(st, r) {
+  const w = st.empresa.web || {}, cab = nombreCabana(st, r.unidadId), nombre = (r.nombre || "").split(" ")[0] || "";
+  const saldo = Math.max(0, r.total - r.pagado);
+  const fechas = `${fmtFechaLarga(r.llegada)} al ${fmtFechaLarga(r.salida)}`;
+  return [
+    { id: "recibida", titulo: "Solicitud recibida y datos de pago", texto: `Hola ${nombre}, gracias por reservar en ${w.titulo || st.empresa.nombre} 🏡\n\nReserva ${r.codigo}: ${cab}, del ${fechas} (${r.noches} noches, ${r.personas || "—"} personas).\nTotal: ${fmtCLP(r.total)}${r.abono ? `\nAbono para confirmar: ${fmtCLP(r.abono)}` : ""}\n\n${w.pago || "Te envío los datos para transferir el abono."}\n\nCuando transfieras, envíame el comprobante y dejo tu reserva confirmada.` },
+    { id: "confirmada", titulo: "Reserva confirmada", texto: `Hola ${nombre}, ¡tu reserva está confirmada! ✅\n\n${cab}\nLlegada: ${fmtFechaLarga(r.llegada)} desde las ${w.checkIn || "15:00"}\nSalida: ${fmtFechaLarga(r.salida)} hasta las ${w.checkOut || "12:00"}\n${r.pagado ? `Pagado: ${fmtCLP(r.pagado)}\n` : ""}${saldo ? `Saldo a pagar: ${fmtCLP(saldo)}\n` : ""}\nCódigo de reserva: ${r.codigo}\n¡Los esperamos!` },
+    { id: "llegada", titulo: "Recordatorio de llegada", texto: `Hola ${nombre}, te recordamos tu llegada a ${w.titulo || st.empresa.nombre} el ${fmtFechaLarga(r.llegada)} desde las ${w.checkIn || "15:00"} (${cab}).\n${saldo ? `Saldo pendiente: ${fmtCLP(saldo)}.\n` : ""}${w.reglas ? `\n${w.reglas}\n` : ""}\nCualquier duda, escríbenos por aquí. ¡Buen viaje!` },
+    { id: "gracias", titulo: "Gracias y pedir comentario", texto: `Hola ${nombre}, gracias por alojarte en ${w.titulo || st.empresa.nombre} 🙌 Esperamos que lo hayas pasado increíble.\n\n¿Nos dejas un comentario? Nos ayuda muchísimo: ${st.empresa.slug ? urlReservas(st.empresa.slug) + "#resenas" : ""}\nTu código de reserva es ${r.codigo} (para que aparezca como estadía verificada).\n\n¡Te esperamos de vuelta!` },
+    { id: "cancelada", titulo: "Reserva cancelada", texto: `Hola ${nombre}, te confirmamos que la reserva ${r.codigo} (${cab}, del ${fechas}) quedó cancelada. Si quieres buscar otras fechas, escríbenos por aquí.` },
+  ];
+}
+
+function MensajeReservaModal({ r, inicial, onClose }) {
+  const { st } = useApp();
+  const lista = mensajesReserva(st, r);
+  const [sel, setSel] = useState(inicial || (r.estado === "pendiente" ? "recibida" : r.estado === "confirmada" ? (r.salida <= toISO(new Date()) ? "gracias" : "confirmada") : "gracias"));
+  const [texto, setTexto] = useState((lista.find(m => m.id === sel) || lista[0]).texto);
+  return (
+    <Modal titulo={`Mensaje para ${r.nombre || "el huésped"}`} onClose={onClose} ancho={620}
+      pie={<><button className="btn btn-ghost" onClick={() => navigator.clipboard.writeText(texto)}>Copiar</button>
+        {r.telefono ? <a className="btn btn-wa" href={linkWA(r.telefono, texto)} target="_blank" rel="noopener" onClick={onClose}>Enviar por WhatsApp</a> : <span className="muted">La reserva no tiene teléfono</span>}
+        {r.email && <a className="btn btn-mail" href={linkMail(r.email, `Reserva ${r.codigo}`, texto)}>Correo</a>}</>}>
+      <div className="row" style={{ marginBottom: 10 }}>
+        {lista.map(m => <button key={m.id} className={"btn btn-sm " + (sel === m.id ? "btn-primary" : "btn-ghost")} onClick={() => { setSel(m.id); setTexto(m.texto); }}>{m.titulo}</button>)}
+      </div>
+      <textarea className="input" rows={12} value={texto} onChange={e => setTexto(e.target.value)} />
+    </Modal>
+  );
+}
+
+function ReservaModal({ inicial, onClose }) {
+  const { st, user, toast, recargar } = useApp();
+  const cabs = cabanasDe(st);
+  const nueva = !inicial.id;
+  const [r, setR] = useState(() => ({ tipo: "reserva", estado: "confirmada", unidadId: (cabs[0] || {}).u?.id || "", llegada: "", salida: "", personas: 2, nombre: "", telefono: "", email: "", nota: "", total: 0, abono: 0, pagado: 0, ...inicial }));
+  const [autoTotal, setAutoTotal] = useState(nueva);
+  const [guardando, setGuardando] = useState(false);
+  const cab = cabs.find(x => x.u.id === r.unidadId);
+  const set = (k, v) => setR(x => {
+    const n = { ...x, [k]: v };
+    if (k === "llegada" && v && (!n.salida || n.salida <= v)) n.salida = diaMas(v, Math.max(1, Number(((cab && cab.u.alojamiento) || {}).minNoches) || 1));
+    return n;
+  });
+  // precio automático según la tarifa de la cabaña (se puede escribir otro)
+  useEffect(() => {
+    if (!autoTotal || r.tipo === "bloqueo" || !cab || !r.llegada || !r.salida || r.salida <= r.llegada) return;
+    const q = cotizarEstadia(cab.u, st.empresa.web, r.llegada, r.salida);
+    setR(x => ({ ...x, total: q.total, abono: q.abono }));
+  }, [autoTotal, r.unidadId, r.llegada, r.salida, r.tipo]);
+  const noches = nochesEntre(r.llegada, r.salida);
+  const choques = r.unidadId && r.llegada && r.salida > r.llegada ? st.reservas.filter(x => x.id !== r.id && x.unidadId === r.unidadId && activa(x) && x.llegada < r.salida && r.llegada < x.salida) : [];
+  const cap = Number(((cab && cab.u.alojamiento) || {}).capacidad) || 0;
+  const guardar = async () => {
+    if (!r.unidadId) return toast("Elige la cabaña");
+    if (!r.llegada || !r.salida || r.salida <= r.llegada) return toast("Revisa las fechas: la salida debe ser después de la llegada");
+    if (choques.length) return toast("Esas fechas se cruzan con otra reserva de la misma cabaña");
+    if (r.tipo === "reserva" && !r.nombre.trim()) return toast("Falta el nombre del huésped");
+    const fila = { unidad_id: r.unidadId, tipo: r.tipo, estado: r.tipo === "bloqueo" ? "confirmada" : r.estado, llegada: r.llegada, salida: r.salida,
+      personas: r.tipo === "bloqueo" ? null : Number(r.personas) || null, nombre: r.nombre.trim() || null, telefono: r.telefono.trim() || null, email: r.email.trim() || null,
+      nota: r.nota.trim() || null, total: Math.round(Number(r.total) || 0), abono: Math.round(Number(r.abono) || 0), pagado: Math.round(Number(r.pagado) || 0) };
+    setGuardando(true);
+    try {
+      const res = nueva ? await q(sb.from("reservas").insert({ ...fila, empresa_id: st.empresa.id, origen: "admin" }).select().single())
+        : await q(sb.from("reservas").update(fila).eq("id", r.id).select().single());
+      const desc = r.tipo === "bloqueo" ? `Bloqueó ${cab.nombre} del ${fmtFecha(r.llegada)} al ${fmtFecha(r.salida)}` : `${nueva ? "Creó" : "Modificó"} la reserva ${res.codigo} de ${fila.nombre} (${cab.nombre}, ${fmtFecha(r.llegada)} al ${fmtFecha(r.salida)}, ${EST_RES[fila.estado].label.toLowerCase()})`;
+      await q(sb.from("bitacora").insert({ empresa_id: st.empresa.id, user_id: user.id, usuario: user.nombre, accion: desc }));
+      toast("Reserva guardada"); recargar(); onClose();
+    } catch (e) { toast(mensajeError(e)); }
+    setGuardando(false);
+  };
+  const borrar = async () => {
+    if (!confirm("¿Eliminar definitivamente? Si el huésped canceló, mejor cambia el estado a Cancelada para conservar el historial.")) return;
+    try {
+      await q(sb.from("reservas").delete().eq("id", r.id));
+      await q(sb.from("bitacora").insert({ empresa_id: st.empresa.id, user_id: user.id, usuario: user.nombre, accion: `Eliminó la ${r.tipo === "bloqueo" ? "fecha bloqueada" : "reserva " + r.codigo} (${cab ? cab.nombre : ""}, ${fmtFecha(r.llegada)} al ${fmtFecha(r.salida)})` }));
+      toast("Eliminada"); recargar(); onClose();
+    } catch (e) { toast(mensajeError(e)); }
+  };
+  const editable = !user.soloLectura;
+  return (
+    <Modal titulo={nueva ? (r.tipo === "bloqueo" ? "Bloquear fechas" : "Nueva reserva") : r.tipo === "bloqueo" ? "Fechas bloqueadas" : `Reserva ${r.codigo}`} onClose={onClose} ancho={720}
+      pie={<>
+        {!nueva && esAdminEmp(user) && editable && <button className="btn btn-danger" style={{ marginRight: "auto" }} onClick={borrar}>Eliminar</button>}
+        <button className="btn btn-ghost" onClick={onClose}>Cerrar</button>
+        {editable && <button className="btn btn-primary" disabled={guardando} onClick={guardar}>{guardando ? "Guardando…" : "Guardar"}</button>}</>}>
+      {nueva && <div className="row" style={{ marginBottom: 12 }}>
+        <button className={"btn btn-sm " + (r.tipo === "reserva" ? "btn-primary" : "btn-ghost")} onClick={() => set("tipo", "reserva")}>Reserva de un huésped</button>
+        <button className={"btn btn-sm " + (r.tipo === "bloqueo" ? "btn-primary" : "btn-ghost")} onClick={() => set("tipo", "bloqueo")}>Bloquear fechas (mantención, uso propio, Airbnb…)</button>
+      </div>}
+      {r.origen === "web" && r.mensaje && <div className="card" style={{ background: C.infoBg, padding: 12, marginBottom: 12 }}><b>Mensaje del huésped:</b> {r.mensaje}</div>}
+      <div className="form-grid">
+        <Campo label="Cabaña"><select className="select" value={r.unidadId} onChange={e => set("unidadId", e.target.value)}>{cabs.map(x => <option key={x.u.id} value={x.u.id}>{x.nombre}</option>)}</select></Campo>
+        <Campo label="Llegada"><input className="input" type="date" value={r.llegada} onChange={e => set("llegada", e.target.value)} /></Campo>
+        <Campo label={`Salida${noches > 0 ? ` (${noches} noche${noches > 1 ? "s" : ""})` : ""}`}><input className="input" type="date" value={r.salida} min={r.llegada ? diaMas(r.llegada, 1) : undefined} onChange={e => set("salida", e.target.value)} /></Campo>
+        {r.tipo === "reserva" && <Campo label="Estado"><select className="select" value={r.estado} onChange={e => set("estado", e.target.value)}>{["pendiente", "confirmada", "completada", "cancelada"].map(k => <option key={k} value={k}>{EST_RES[k].label}</option>)}</select></Campo>}
+      </div>
+      {choques.length > 0 && <div style={{ color: "#B91C1C", fontSize: 12.5, marginTop: 8 }}>⚠️ Se cruza con {choques.map(x => x.tipo === "bloqueo" ? `un bloqueo (${fmtFecha(x.llegada)} al ${fmtFecha(x.salida)})` : `la reserva ${x.codigo} de ${x.nombre} (${fmtFecha(x.llegada)} al ${fmtFecha(x.salida)})`).join(", ")}.</div>}
+      {r.tipo === "reserva" && <>
+        <div className="section-title">Huésped</div>
+        <div className="form-grid">
+          <Campo label="Nombre"><input className="input" value={r.nombre || ""} onChange={e => set("nombre", e.target.value)} /></Campo>
+          <Campo label="Teléfono / WhatsApp"><input className="input" value={r.telefono || ""} onChange={e => set("telefono", e.target.value)} placeholder="+56 9 1234 5678" /></Campo>
+          <Campo label="Correo"><input className="input" type="email" value={r.email || ""} onChange={e => set("email", e.target.value)} /></Campo>
+          <Campo label={`Personas${cap ? ` (máx. ${cap})` : ""}`}><input className="input" type="number" min="1" value={r.personas || ""} onChange={e => set("personas", e.target.value)} /></Campo>
+        </div>
+        <div className="section-title row between"><span>Pago</span>
+          <label className="switch" style={{ textTransform: "none", letterSpacing: 0, color: C.text, fontWeight: 500 }}><input type="checkbox" checked={autoTotal} onChange={e => setAutoTotal(e.target.checked)} />Calcular con la tarifa</label></div>
+        <div className="form-grid">
+          <Campo label="Total ($)"><input className="input" type="number" min="0" value={r.total} onChange={e => { setAutoTotal(false); set("total", e.target.value); }} /></Campo>
+          <Campo label="Abono pedido ($)"><input className="input" type="number" min="0" value={r.abono} onChange={e => { setAutoTotal(false); set("abono", e.target.value); }} /></Campo>
+          <Campo label="Pagado ($)">
+            <div className="row" style={{ flexWrap: "nowrap" }}><input className="input" type="number" min="0" value={r.pagado} onChange={e => set("pagado", e.target.value)} />
+              <button className="btn btn-ghost btn-sm" title="Marcar abono pagado" onClick={() => setR(x => ({ ...x, pagado: x.abono, estado: x.estado === "pendiente" ? "confirmada" : x.estado }))}>Abono</button>
+              <button className="btn btn-ghost btn-sm" title="Marcar todo pagado" onClick={() => setR(x => ({ ...x, pagado: x.total }))}>Todo</button></div>
+          </Campo>
+          <Campo label="Saldo"><div style={{ padding: "9px 0", fontWeight: 700, color: Number(r.total) - Number(r.pagado) > 0 ? "#B91C1C" : C.success }}>{fmtCLP(Math.max(0, Number(r.total) - Number(r.pagado)))}</div></Campo>
+        </div>
+      </>}
+      <div style={{ marginTop: 12 }}><Campo label="Nota interna"><textarea className="input" rows={2} value={r.nota || ""} onChange={e => set("nota", e.target.value)} placeholder={r.tipo === "bloqueo" ? "Ej: mantención de la tinaja, reservada por Airbnb" : "Ej: llega tarde, trae mascota, pidió leña"} /></Campo></div>
+      {!nueva && <div className="muted" style={{ marginTop: 10 }}>{r.origen === "web" ? "Reservada desde la página web" : "Ingresada en el sistema"} el {fmtFecha(r.creado.slice(0, 10))}.</div>}
+    </Modal>
+  );
+}
+
+function CalendarioReservas({ desde, dias, onCelda }) {
+  const { st } = useApp();
+  const cabs = cabanasDe(st);
+  const fechas = Array.from({ length: dias }, (_, i) => diaMas(desde, i));
+  const hoyISO = toISO(new Date());
+  const celda = (u, d) => st.reservas.find(r => r.unidadId === u.id && activa(r) && d >= r.llegada && d < r.salida);
+  return (
+    <div className="table-wrap">
+      <table style={{ tableLayout: "fixed", minWidth: 160 + dias * 38 }}>
+        <thead><tr><th style={{ width: 160, position: "sticky", left: 0, zIndex: 2 }}>Cabaña</th>
+          {fechas.map(d => { const x = parseISO(d); const finde = [0, 6].includes(x.getDay()); return <th key={d} style={{ width: 38, padding: "6px 0", textAlign: "center", background: d === hoyISO ? C.blueDim : finde ? "#F1F5F9" : undefined }}><div style={{ fontSize: 9.5 }}>{"DLMMJVS"[x.getDay()]}</div><div style={{ fontSize: 12, color: C.text }}>{x.getDate()}</div></th>; })}</tr></thead>
+        <tbody>{cabs.map(({ u, nombre }) => (
+          <tr key={u.id}><td style={{ fontWeight: 600, position: "sticky", left: 0, background: "#fff", zIndex: 1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{nombre}</td>
+            {fechas.map(d => {
+              const r = celda(u, d); const e = r && EST_RES[estadoRes(r)];
+              const inicio = r && (d === r.llegada || d === desde);
+              return <td key={d} title={r ? `${r.tipo === "bloqueo" ? "Bloqueada" : `${r.nombre} · ${r.codigo}`} · ${fmtFecha(r.llegada)} al ${fmtFecha(r.salida)}` : "Libre: clic para reservar"}
+                onClick={() => onCelda(u.id, d, r)} style={{ padding: 2, cursor: "pointer", borderLeft: `1px solid ${C.border}` }}>
+                {r ? <div style={{ background: e.bg, borderTop: `3px solid ${e.color}`, color: e.color, height: 30, borderRadius: d === r.llegada ? "6px 0 0 6px" : diaMas(d, 1) === r.salida ? "0 6px 6px 0" : 0, fontSize: 10.5, fontWeight: 700, overflow: "visible", whiteSpace: "nowrap", padding: "4px 3px", position: "relative", zIndex: inicio ? 1 : 0 }}>{inicio ? (r.tipo === "bloqueo" ? "⛔" : (r.nombre || "").split(" ")[0]) : ""}</div>
+                  : <div style={{ height: 30 }} />}
+              </td>;
+            })}</tr>))}</tbody>
+      </table>
+    </div>
+  );
+}
+
+function ReservasView() {
+  const { st, user, toast, recargar } = useApp();
+  const hoyISO = toISO(new Date());
+  const [desde, setDesde] = useState(() => diaMas(hoyISO, -2));
+  const [tab, setTab] = useState(() => st.reservas.some(r => r.estado === "pendiente" && r.tipo === "reserva") ? "pendientes" : "proximas");
+  const [buscar, setBuscar] = useState("");
+  const [modal, setModal] = useState(null);
+  const cabs = cabanasDe(st);
+  const reservas = st.reservas.filter(r => r.tipo === "reserva");
+  const pendientes = reservas.filter(r => r.estado === "pendiente");
+  const llegadas = reservas.filter(r => r.estado === "confirmada" && r.llegada >= hoyISO && r.llegada <= diaMas(hoyISO, 7));
+  const enCasa = reservas.filter(r => r.estado === "confirmada" && r.llegada <= hoyISO && r.salida > hoyISO);
+  // Mes en curso: noches ocupadas (reservas confirmadas o terminadas) e ingresos por noches del mes
+  const ini = hoyISO.slice(0, 8) + "01", fin = toISO(new Date(parseISO(ini).getFullYear(), parseISO(ini).getMonth() + 1, 1));
+  let nochesMes = 0, ingresoMes = 0;
+  reservas.filter(r => ["confirmada", "completada"].includes(r.estado)).forEach(r => {
+    const a = r.llegada > ini ? r.llegada : ini, b = r.salida < fin ? r.salida : fin, n = nochesEntre(a, b);
+    if (n > 0) { nochesMes += n; ingresoMes += r.noches ? r.total * n / r.noches : 0; }
+  });
+  const ocupacion = cabs.length ? nochesMes / (cabs.length * nochesEntre(ini, fin)) : 0;
+  const porCobrar = reservas.filter(r => r.estado === "confirmada").reduce((s, r) => s + Math.max(0, r.total - r.pagado), 0);
+  const txt = buscar.trim().toLowerCase();
+  const lista = st.reservas.filter(r => {
+    if (txt && ![r.codigo, r.nombre, r.telefono, r.email, nombreCabana(st, r.unidadId)].join(" ").toLowerCase().includes(txt)) return false;
+    if (tab === "pendientes") return r.tipo === "reserva" && r.estado === "pendiente";
+    if (tab === "proximas") return activa(r) && r.salida >= hoyISO;
+    return r.salida < hoyISO || r.estado === "cancelada";
+  }).sort((a, b) => tab === "historial" ? b.llegada.localeCompare(a.llegada) : a.llegada.localeCompare(b.llegada));
+  const cambiarEstado = async (r, estado, extra = {}) => {
+    try {
+      await q(sb.from("reservas").update({ estado, ...extra }).eq("id", r.id));
+      await q(sb.from("bitacora").insert({ empresa_id: st.empresa.id, user_id: user.id, usuario: user.nombre, accion: `Reserva ${r.codigo} de ${r.nombre}: ${EST_RES[estado].label.toLowerCase()}` }));
+      toast(`Reserva ${EST_RES[estado].label.toLowerCase()}`); recargar();
+      if (estado === "confirmada" || estado === "cancelada") setModal({ t: "msg", r: { ...r, estado, ...extra }, inicial: estado });
+    } catch (e) { toast(mensajeError(e)); }
+  };
+  const enlace = st.empresa.slug && st.empresa.web && st.empresa.web.activa ? urlReservas(st.empresa.slug) : null;
+  const editable = !user.soloLectura;
+  return (
+    <div className="grid fade-up" style={{ gap: 14, gridTemplateColumns: "minmax(0, 1fr)" }}>
+      <div className="row between">
+        <div><div className="h1">Reservas</div><div className="muted">{cabs.length} cabaña{cabs.length === 1 ? "" : "s"} · las reservas de la página web llegan como “Por confirmar”</div></div>
+        <div className="row">
+          {enlace && <button className="btn btn-ghost" onClick={() => navigator.clipboard.writeText(enlace).then(() => toast("Enlace copiado: envíalo a tus clientes"), () => toast(enlace))}>🔗 Copiar enlace para clientes</button>}
+          {enlace && <a className="btn btn-wa" href={`https://wa.me/?text=${encodeURIComponent(`Reserva tu cabaña en ${st.empresa.web.titulo || st.empresa.nombre}: mira fotos, disponibilidad y precios aquí 👉 ${enlace}`)}`} target="_blank" rel="noopener">Compartir por WhatsApp</a>}
+          {editable && cabs.length > 0 && <button className="btn btn-ghost" onClick={() => setModal({ t: "res", r: { tipo: "bloqueo", llegada: hoyISO, salida: diaMas(hoyISO, 1) } })}>⛔ Bloquear fechas</button>}
+          {editable && cabs.length > 0 && <button className="btn btn-primary" onClick={() => setModal({ t: "res", r: {} })}>+ Nueva reserva</button>}
+        </div>
+      </div>
+      {!enlace && <div className="card" style={{ background: C.warningBg, padding: 14 }}>La página de reservas no está publicada. Actívala en <b>Configuración → Página de reservas</b> para tener el enlace que envías a tus clientes.</div>}
+      {!cabs.length ? <div className="card empty">Aún no hay cabañas. Agrégalas en <b>Propiedades</b> (un complejo con una unidad por cabaña) y define su tarifa por noche.</div> : <>
+        <div className="grid g4">
+          <Kpi label="Por confirmar" valor={pendientes.length} sub={pendientes.length ? "Revisa y confirma al recibir el abono" : "Nada pendiente"} color={pendientes.length ? "#D97706" : null} icono="⏳" />
+          <Kpi label="Llegadas (7 días)" valor={llegadas.length} sub={enCasa.length ? `${enCasa.length} cabaña${enCasa.length > 1 ? "s" : ""} ocupada${enCasa.length > 1 ? "s" : ""} hoy` : "Sin huéspedes hoy"} icono="🧳" />
+          <Kpi label={`Ocupación ${MESES[parseISO(ini).getMonth()]}`} valor={`${Math.round(ocupacion * 100)}%`} sub={`${nochesMes} noches reservadas`} icono="📈" />
+          <Kpi label="Ingresos del mes" valor={fmtCLP(ingresoMes)} sub={`Por cobrar (confirmadas): ${fmtCLP(porCobrar)}`} icono="💵" />
+        </div>
+        <div className="card" style={{ padding: 14 }}>
+          <div className="row between" style={{ marginBottom: 10 }}>
+            <div className="h2" style={{ margin: 0 }}>Calendario</div>
+            <div className="row">
+              <button className="btn btn-ghost btn-sm" onClick={() => setDesde(diaMas(desde, -14))}>‹ Anterior</button>
+              <button className="btn btn-ghost btn-sm" onClick={() => setDesde(diaMas(hoyISO, -2))}>Hoy</button>
+              <button className="btn btn-ghost btn-sm" onClick={() => setDesde(diaMas(desde, 14))}>Siguiente ›</button>
+              <input className="input" type="date" style={{ width: 150 }} value={desde} onChange={e => e.target.value && setDesde(e.target.value)} />
+            </div>
+          </div>
+          <CalendarioReservas desde={desde} dias={28} onCelda={(unidadId, d, r) => r ? setModal({ t: "res", r }) : editable && setModal({ t: "res", r: { unidadId, llegada: d, salida: diaMas(d, Math.max(1, Number((cabs.find(x => x.u.id === unidadId).u.alojamiento || {}).minNoches) || 1)) } })} />
+          <div className="legend" style={{ marginTop: 10 }}>{["pendiente", "confirmada", "completada", "bloqueo"].map(k => <span key={k}><span className="dot" style={{ background: EST_RES[k].color }} />{EST_RES[k].label}</span>)}<span>· Clic en un día libre para reservar</span></div>
+        </div>
+        <div className="row between">
+          <div className="tabs" style={{ margin: 0, borderBottom: "none" }}>
+            {[["pendientes", `Por confirmar (${pendientes.length})`], ["proximas", "Próximas y en curso"], ["historial", "Historial y canceladas"]].map(([k, l]) => <button key={k} className={"tab" + (tab === k ? " active" : "")} onClick={() => setTab(k)}>{l}</button>)}
+          </div>
+          <input className="input" style={{ width: 230 }} placeholder="Buscar nombre, código, teléfono…" value={buscar} onChange={e => setBuscar(e.target.value)} />
+        </div>
+        {!lista.length ? <div className="card empty">{tab === "pendientes" ? "No hay reservas por confirmar." : "Nada que mostrar."}</div> : (
+          <div className="table-wrap"><table className="tabla-cards">
+            <thead><tr><th>Huésped</th><th>Cabaña</th><th>Fechas</th><th>Estado</th><th className="num">Total</th><th className="num">Saldo</th><th></th></tr></thead>
+            <tbody>{lista.map(r => (
+              <tr key={r.id} className="click" onClick={() => setModal({ t: "res", r })}>
+                <td style={{ fontWeight: 600 }}>{r.tipo === "bloqueo" ? <span className="dim">⛔ {r.nota || "Fechas bloqueadas"}</span> : <>{r.nombre}<div className="muted mono">{r.codigo}{r.origen === "web" ? " · web" : ""}{r.personas ? ` · ${r.personas} pers.` : ""}</div></>}</td>
+                <td data-l="Cabaña">{nombreCabana(st, r.unidadId)}</td>
+                <td data-l="Fechas">{fmtDiaCorto(r.llegada)} → {fmtDiaCorto(r.salida)} <span className="muted">({r.noches} n.)</span></td>
+                <td data-l="Estado"><BadgeRes r={r} /></td>
+                <td className="num" data-l="Total">{r.tipo === "bloqueo" ? "—" : fmtCLP(r.total)}</td>
+                <td className="num" data-l="Saldo" style={{ color: r.tipo === "reserva" && r.estado !== "cancelada" && r.total > r.pagado ? "#B91C1C" : null }}>{r.tipo === "bloqueo" || r.estado === "cancelada" ? "—" : r.total > r.pagado ? fmtCLP(r.total - r.pagado) : "Pagado"}</td>
+                <td onClick={e => e.stopPropagation()}>{r.tipo === "reserva" && <div className="row" style={{ flexWrap: "nowrap" }}>
+                  {editable && r.estado === "pendiente" && <button className="btn btn-primary btn-sm" onClick={() => cambiarEstado(r, "confirmada", r.pagado < r.abono ? { pagado: r.abono } : {})} title="Confirmar y marcar el abono como pagado">Confirmar</button>}
+                  {editable && r.estado === "confirmada" && r.salida <= hoyISO && <button className="btn btn-ghost btn-sm" onClick={() => cambiarEstado(r, "completada")}>Terminar</button>}
+                  {r.telefono && <button className="btn btn-wa btn-sm" onClick={() => setModal({ t: "msg", r })}>WhatsApp</button>}
+                  {editable && ["pendiente", "confirmada"].includes(r.estado) && <button className="btn btn-ghost btn-sm" onClick={() => confirm(`¿Cancelar la reserva ${r.codigo} de ${r.nombre}? Las fechas quedan libres.`) && cambiarEstado(r, "cancelada")}>Cancelar</button>}
+                </div>}</td>
+              </tr>))}</tbody></table></div>
+        )}
+      </>}
+      {modal && modal.t === "res" && <ReservaModal inicial={modal.r} onClose={() => setModal(null)} />}
+      {modal && modal.t === "msg" && <MensajeReservaModal r={modal.r} inicial={modal.inicial} onClose={() => setModal(null)} />}
+    </div>
+  );
+}
+
+function ResenasView() {
+  const { st, user, toast, recargar } = useApp();
+  const [filtro, setFiltro] = useState(() => st.resenas.some(r => !r.publicada) ? "pendientes" : "todas");
+  const [respuesta, setRespuesta] = useState({});
+  const lista = st.resenas.filter(r => filtro === "todas" || (filtro === "pendientes" ? !r.publicada : r.publicada));
+  const publicadas = st.resenas.filter(r => r.publicada);
+  const prom = publicadas.length ? publicadas.reduce((s, r) => s + r.nota, 0) / publicadas.length : 0;
+  const editable = !user.soloLectura;
+  const cambiar = async (r, datos, accion) => {
+    try {
+      await q(sb.from("resenas").update(datos).eq("id", r.id));
+      await q(sb.from("bitacora").insert({ empresa_id: st.empresa.id, user_id: user.id, usuario: user.nombre, accion: `${accion} el comentario de ${r.nombre}` }));
+      toast("Listo"); recargar();
+    } catch (e) { toast(mensajeError(e)); }
+  };
+  const borrar = async r => {
+    if (!confirm(`¿Eliminar el comentario de ${r.nombre}?`)) return;
+    try { await q(sb.from("resenas").delete().eq("id", r.id)); toast("Comentario eliminado"); recargar(); } catch (e) { toast(mensajeError(e)); }
+  };
+  return (
+    <div className="grid fade-up" style={{ gap: 14 }}>
+      <div className="row between">
+        <div><div className="h1">Comentarios de huéspedes</div><div className="muted">Los comentarios de la página se publican solo cuando los apruebas. Puedes responderlos públicamente.</div></div>
+        {publicadas.length > 0 && <div style={{ textAlign: "right" }}><span style={{ fontSize: 26, fontWeight: 700 }}>{prom.toFixed(1)}</span> <span style={{ color: "#E2A31B", fontSize: 18 }}>★</span><div className="muted">{publicadas.length} publicados</div></div>}
+      </div>
+      <div className="row">
+        {[["pendientes", `Por aprobar (${st.resenas.filter(r => !r.publicada).length})`], ["publicadas", `Publicados (${publicadas.length})`], ["todas", "Todos"]].map(([k, l]) => <button key={k} className={"btn btn-sm " + (filtro === k ? "btn-primary" : "btn-ghost")} onClick={() => setFiltro(k)}>{l}</button>)}
+      </div>
+      {!lista.length ? <div className="card empty">{filtro === "pendientes" ? "No hay comentarios por aprobar." : "Aún no hay comentarios. Al terminar cada estadía, envía el mensaje “Gracias y pedir comentario” desde Reservas."}</div>
+        : lista.map(r => (
+          <div key={r.id} className="card" style={{ padding: 16, borderLeft: `4px solid ${r.publicada ? C.success : "#D97706"}` }}>
+            <div className="row between">
+              <div className="row"><b>{r.nombre}</b><span style={{ color: "#E2A31B", letterSpacing: 1 }}>{"★".repeat(r.nota)}<span style={{ color: C.mutedLight }}>{"★".repeat(5 - r.nota)}</span></span>
+                {r.verificada && <span className="tag" style={{ background: "#F0FDF4", color: "#16A34A" }}>✓ Estadía verificada</span>}
+                <span className="muted">{r.unidadId ? nombreCabana(st, r.unidadId) : "General"} · {fmtFecha(r.creado.slice(0, 10))}</span></div>
+              <span className="tag" style={{ background: r.publicada ? "#F0FDF4" : "#FFFBEB", color: r.publicada ? "#16A34A" : "#D97706" }}>{r.publicada ? "Publicado" : "Por aprobar"}</span>
+            </div>
+            <div style={{ margin: "10px 0", whiteSpace: "pre-line" }}>{r.comentario}</div>
+            {r.respuesta && respuesta[r.id] === undefined && <div style={{ background: C.bg, borderRadius: 8, padding: 10, fontSize: 13 }}><b>Tu respuesta:</b> {r.respuesta}</div>}
+            {respuesta[r.id] !== undefined && <div style={{ marginTop: 6 }}><textarea className="input" rows={2} value={respuesta[r.id]} onChange={e => setRespuesta({ ...respuesta, [r.id]: e.target.value })} placeholder="Escribe una respuesta pública" />
+              <div className="row" style={{ marginTop: 6 }}><button className="btn btn-primary btn-sm" onClick={() => { cambiar(r, { respuesta: respuesta[r.id].trim() || null }, "Respondió"); const n = { ...respuesta }; delete n[r.id]; setRespuesta(n); }}>Guardar respuesta</button>
+                <button className="btn btn-ghost btn-sm" onClick={() => { const n = { ...respuesta }; delete n[r.id]; setRespuesta(n); }}>Cancelar</button></div></div>}
+            {editable && <div className="row" style={{ marginTop: 10 }}>
+              {r.publicada ? <button className="btn btn-ghost btn-sm" onClick={() => cambiar(r, { publicada: false }, "Ocultó")}>Ocultar</button>
+                : <button className="btn btn-primary btn-sm" onClick={() => cambiar(r, { publicada: true }, "Publicó")}>Aprobar y publicar</button>}
+              {respuesta[r.id] === undefined && <button className="btn btn-ghost btn-sm" onClick={() => setRespuesta({ ...respuesta, [r.id]: r.respuesta || "" })}>{r.respuesta ? "Editar respuesta" : "Responder"}</button>}
+              {esAdminEmp(user) && <button className="btn btn-danger btn-sm" onClick={() => borrar(r)}>Eliminar</button>}
+            </div>}
+          </div>))}
+    </div>
+  );
+}
+
+// Configuración: tipo de negocio y datos de la página de reservas
+function CabanasCard() {
+  const { st, update, toast } = useApp();
+  const cab = esCabanas(st);
+  const [w, setW] = useState(() => ({ checkIn: "15:00", checkOut: "12:00", abonoPct: 30, temporadas: [], pago: "", reglas: "", instagram: "", ...st.empresa.web }));
+  const set = (k, v) => setW(x => ({ ...x, [k]: v }));
+  const setT = (i, k, v) => set("temporadas", w.temporadas.map((t, j) => j === i ? { ...t, [k]: v } : t));
+  const cambiarRubro = rubro => {
+    if (rubro === st.empresa.rubro) return;
+    if (!confirm(rubro === "cabanas" ? "¿Cambiar a arriendo de cabañas por noche? El menú mostrará Reservas y Comentarios en vez de Cobranza y Contratos (no se borra nada)." : "¿Volver a arriendo mensual (inmobiliaria)? Las reservas no se borran, pero dejarán de mostrarse.")) return;
+    update(s => { s.empresa = { ...s.empresa, rubro }; }, rubro === "cabanas" ? "Cambió el negocio a arriendo de cabañas" : "Cambió el negocio a arriendo mensual");
+  };
+  const guardar = () => {
+    const malas = w.temporadas.filter(t => !t.desde || !t.hasta || t.hasta < t.desde);
+    if (malas.length) return toast("Revisa las temporadas: cada una necesita fecha de inicio y término");
+    const abono = Math.max(0, Math.min(100, Number(w.abonoPct) || 0));
+    const propios = { checkIn: w.checkIn, checkOut: w.checkOut, abonoPct: abono, temporadas: w.temporadas, pago: w.pago, reglas: w.reglas, instagram: (w.instagram || "").replace(/^@/, "").trim() };
+    update(s => { s.empresa = { ...s.empresa, web: { ...s.empresa.web, ...propios } }; }, "Actualizó la configuración de reservas");
+    toast("Guardado");
+  };
+  return (
+    <div className="card">
+      <div className="row between">
+        <div className="h2" style={{ margin: 0 }}>Tipo de negocio</div>
+        <select className="select" style={{ width: 280 }} value={st.empresa.rubro || "inmobiliaria"} onChange={e => cambiarRubro(e.target.value)}>
+          <option value="inmobiliaria">Arriendo mensual (inmobiliaria / corredora)</option>
+          <option value="cabanas">Cabañas / arriendo por noche</option>
+        </select>
+      </div>
+      {cab && <>
+        <div className="muted" style={{ margin: "8px 0 4px" }}>La tarifa por noche, la capacidad y las comodidades se definen en cada cabaña (Propiedades). Aquí van las reglas generales que ven tus clientes al reservar.</div>
+        <div className="section-title">Reservas</div>
+        <div className="form-grid">
+          <Campo label="Check-in desde"><input className="input" type="time" value={w.checkIn} onChange={e => set("checkIn", e.target.value)} /></Campo>
+          <Campo label="Check-out hasta"><input className="input" type="time" value={w.checkOut} onChange={e => set("checkOut", e.target.value)} /></Campo>
+          <Campo label="Abono para confirmar (%)"><input className="input" type="number" min="0" max="100" value={w.abonoPct} onChange={e => set("abonoPct", e.target.value)} /></Campo>
+          <Campo label="Instagram"><input className="input" value={w.instagram || ""} onChange={e => set("instagram", e.target.value)} placeholder="@micabana" /></Campo>
+          <Campo label="Cómo pagar el abono (se muestra al reservar)" span><textarea className="input" rows={3} value={w.pago || ""} onChange={e => set("pago", e.target.value)} placeholder={"Ej: Transferir a Banco Estado, Cuenta RUT 12.345.678-9, Juan Pérez, juan@correo.cl. Enviar comprobante por WhatsApp."} /></Campo>
+          <Campo label="Reglas de la casa" span><textarea className="input" rows={4} value={w.reglas || ""} onChange={e => set("reglas", e.target.value)} placeholder="Horarios, mascotas, ruidos, uso de la tinaja…" /></Campo>
+        </div>
+        <div className="section-title row between"><span>Temporada alta</span><button className="btn btn-ghost btn-sm" onClick={() => set("temporadas", [...w.temporadas, { nombre: "", desde: "", hasta: "" }])}>+ Agregar temporada</button></div>
+        <div className="muted" style={{ marginBottom: 8 }}>Las noches dentro de estas fechas se cobran con la tarifa de temporada alta de cada cabaña (si la tiene).</div>
+        {!w.temporadas.length && <div className="muted">Sin temporadas: todas las noches se cobran con la tarifa normal.</div>}
+        {w.temporadas.map((t, i) => (
+          <div key={i} className="row" style={{ marginBottom: 8, flexWrap: "nowrap" }}>
+            <input className="input" placeholder="Nombre (ej: Verano)" value={t.nombre || ""} onChange={e => setT(i, "nombre", e.target.value)} />
+            <input className="input" type="date" style={{ width: 160 }} value={t.desde || ""} onChange={e => setT(i, "desde", e.target.value)} />
+            <span className="muted">al</span>
+            <input className="input" type="date" style={{ width: 160 }} value={t.hasta || ""} onChange={e => setT(i, "hasta", e.target.value)} />
+            <button className="icon-btn" title="Quitar" onClick={() => set("temporadas", w.temporadas.filter((_, j) => j !== i))}>✕</button>
+          </div>))}
+        <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={guardar}>Guardar</button>
+      </>}
+    </div>
+  );
+}
+
+// Tarifa y capacidad de una cabaña (en el formulario de la unidad)
+function AlojamientoEditor({ value, onChange }) {
+  const a = value || {};
+  const upd = (k, v) => onChange({ ...a, [k]: v });
+  const com = a.comodidades || [];
+  const [otra, setOtra] = useState("");
+  const toggle = c => upd("comodidades", com.includes(c) ? com.filter(x => x !== c) : [...com, c]);
+  return (
+    <div>
+      <div className="form-grid">
+        <Campo label="Tarifa por noche ($)"><input className="input" type="number" min="0" step="1000" value={a.precioNoche ?? ""} onChange={e => upd("precioNoche", num(e.target.value))} /></Campo>
+        <Campo label="Tarifa temporada alta ($)"><input className="input" type="number" min="0" step="1000" value={a.precioAlta ?? ""} onChange={e => upd("precioAlta", num(e.target.value))} placeholder="Igual a la normal" /></Campo>
+        <Campo label="Capacidad (personas)"><input className="input" type="number" min="1" value={a.capacidad ?? ""} onChange={e => upd("capacidad", num(e.target.value))} /></Campo>
+        <Campo label="Mínimo de noches"><input className="input" type="number" min="1" value={a.minNoches ?? ""} onChange={e => upd("minNoches", num(e.target.value))} placeholder="1" /></Campo>
+      </div>
+      <div className="label" style={{ marginTop: 12 }}>Comodidades</div>
+      <div className="row">
+        {[...COMODIDADES, ...com.filter(c => !COMODIDADES.includes(c))].map(c => <button key={c} type="button" className={"btn btn-sm " + (com.includes(c) ? "btn-primary" : "btn-ghost")} onClick={() => toggle(c)}>{com.includes(c) ? "✓ " : ""}{c}</button>)}
+        <input className="input" style={{ width: 150 }} placeholder="Otra…" value={otra} onChange={e => setOtra(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && otra.trim()) { e.preventDefault(); if (!com.includes(otra.trim())) upd("comodidades", [...com, otra.trim()]); setOtra(""); } }} />
+      </div>
+    </div>
+  );
+}
+
 // ─── APLICACIÓN ───────────────────────────────────────────────────────────────
 const VISTAS = [
-  { id: "panel", label: "Panel", icono: "📊", grupo: "General" },
+  { id: "panel", label: "Panel", icono: "📊", grupo: "General", rubro: "inmobiliaria" },
+  { id: "reservas", label: "Reservas", icono: "📅", grupo: "General", rubro: "cabanas" },
+  { id: "resenas", label: "Comentarios", icono: "⭐", grupo: "General", rubro: "cabanas" },
   { id: "mapa", label: "Mapa", icono: "🗺️", grupo: "General" },
   { id: "propiedades", label: "Propiedades", icono: "🏢", grupo: "Gestión" },
-  { id: "cobranza", label: "Cobranza", icono: "💵", grupo: "Gestión" },
-  { id: "disponibles", label: "Desocupadas", icono: "🏷️", grupo: "Gestión" },
-  { id: "contratos", label: "Contratos y anexos", icono: "📄", grupo: "Gestión" },
-  { id: "propietarios", label: "Propietarios", icono: "👤", grupo: "Corredora", soloAdmin: true },
-  { id: "liquidaciones", label: "Liquidaciones", icono: "🧮", grupo: "Corredora", soloAdmin: true },
-  { id: "corredores", label: "Corredores", icono: "🤝", grupo: "Corredora", soloAdmin: true },
-  { id: "comisiones", label: "Mis comisiones", icono: "💼", grupo: "Corredora", soloCorredor: true },
+  { id: "cobranza", label: "Cobranza", icono: "💵", grupo: "Gestión", rubro: "inmobiliaria" },
+  { id: "disponibles", label: "Desocupadas", icono: "🏷️", grupo: "Gestión", rubro: "inmobiliaria" },
+  { id: "contratos", label: "Contratos y anexos", icono: "📄", grupo: "Gestión", rubro: "inmobiliaria" },
+  { id: "propietarios", label: "Propietarios", icono: "👤", grupo: "Corredora", soloAdmin: true, rubro: "inmobiliaria" },
+  { id: "liquidaciones", label: "Liquidaciones", icono: "🧮", grupo: "Corredora", soloAdmin: true, rubro: "inmobiliaria" },
+  { id: "corredores", label: "Corredores", icono: "🤝", grupo: "Corredora", soloAdmin: true, rubro: "inmobiliaria" },
+  { id: "comisiones", label: "Mis comisiones", icono: "💼", grupo: "Corredora", soloCorredor: true, rubro: "inmobiliaria" },
   { id: "bitacora", label: "Bitácora", icono: "🧾", grupo: "Administración", soloAdmin: true },
   { id: "config", label: "Configuración", icono: "⚙️", grupo: "Administración", soloAdmin: true },
 ];
-const TABLAS_EN_VIVO = ["propiedades", "unidades", "contratos", "reajustes", "pagos", "abonos", "documentos", "interesados", "miembros", "propietarios", "liquidaciones"];
+const TABLAS_EN_VIVO = ["reservas", "resenas", "propiedades", "unidades", "contratos", "reajustes", "pagos", "abonos", "documentos", "interesados", "miembros", "propietarios", "liquidaciones"];
 
 function Cargando({ texto = "Cargando…", error, onReintentar }) {
   return (
@@ -4504,6 +4988,16 @@ function App() {
     vistosWeb.current = { e: st.empresa.id, ids: new Set(web.map(x => x.id)) };
   }, [st && st.interesados]);
 
+  // Reservas desde la web: aviso al momento si llega una con la app abierta
+  const vistasRes = useRef(null);
+  useEffect(() => {
+    if (!st || !esCabanas(st)) return;
+    const web = st.reservas.filter(r => r.origen === "web");
+    const v = vistasRes.current;
+    if (v && v.e === st.empresa.id) web.filter(r => !v.ids.has(r.id)).forEach(r => toast(`📅 Nueva reserva desde la web: ${r.nombre}, ${nombreCabana(st, r.unidadId)} (${fmtDiaCorto(r.llegada)} → ${fmtDiaCorto(r.salida)})`));
+    vistasRes.current = { e: st.empresa.id, ids: new Set(web.map(r => r.id)) };
+  }, [st && st.reservas]);
+
   // Recarga cuando otro usuario cambia algo (espera a que terminen los guardados propios)
   const programarRecarga = useCallback(() => {
     clearTimeout(temporizador.current);
@@ -4581,10 +5075,13 @@ function App() {
   };
   const atrasados = listarUnidades(st).filter(x => x.u.contrato && calcUnidad(x.u, hoy, ctx.uf).estado === "atrasado").length;
   const webNuevos = contactosWebNuevos(st).length;
-  const vistas = VISTAS.filter(v => (!v.soloAdmin || esAdminEmp(user)) && (!v.soloCorredor || user.rol === "corredor"));
+  const rubro = st.empresa.rubro || "inmobiliaria";
+  const vistas = VISTAS.filter(v => (!v.soloAdmin || esAdminEmp(user)) && (!v.soloCorredor || user.rol === "corredor") && (!v.rubro || v.rubro === rubro));
+  const resPendientes = esCabanas(st) ? st.reservas.filter(r => r.tipo === "reserva" && r.estado === "pendiente").length : 0;
+  const resenasPendientes = esCabanas(st) ? st.resenas.filter(r => !r.publicada).length : 0;
   const grupos = [...new Set(vistas.map(v => v.grupo))];
-  const vistaOk = vistas.some(v => v.id === vista) ? vista : "panel";
-  const Vista = { panel: PanelView, mapa: MapaView, propiedades: PropiedadesView, cobranza: CobranzaView, disponibles: DisponiblesView, contratos: ContratosView, propietarios: PropietariosView, liquidaciones: LiquidacionesView, corredores: CorredoresView, comisiones: CorredoresView, bitacora: BitacoraView, config: ConfigView }[vistaOk];
+  const vistaOk = vistas.some(v => v.id === vista) ? vista : vistas[0].id;
+  const Vista = { panel: PanelView, mapa: MapaView, propiedades: PropiedadesView, cobranza: CobranzaView, disponibles: DisponiblesView, contratos: ContratosView, propietarios: PropietariosView, liquidaciones: LiquidacionesView, corredores: CorredoresView, comisiones: CorredoresView, bitacora: BitacoraView, config: ConfigView, reservas: ReservasView, resenas: ResenasView }[vistaOk];
   const sus = st.suscripcion;
   const bloqueada = sus && ["suspendida", "cancelada"].includes(sus.estado);
 
@@ -4602,7 +5099,7 @@ function App() {
               <div className="nav-group-label">{g}</div>
               {vistas.filter(v => v.grupo === g).map(v => (
                 <button key={v.id} className={"nav-item" + (vistaOk === v.id ? " active" : "")} onClick={() => { setVista(v.id); setMenu(false); }}>
-                  <span>{v.icono}</span>{v.label}{v.id === "cobranza" && atrasados > 0 && <span className="nav-badge">{atrasados}</span>}{v.id === "disponibles" && webNuevos > 0 && <span className="nav-badge" style={{ background: C.success }} title="Contactos nuevos desde la página web">{webNuevos}</span>}
+                  <span>{v.icono}</span>{v.label}{v.id === "cobranza" && atrasados > 0 && <span className="nav-badge">{atrasados}</span>}{v.id === "reservas" && resPendientes > 0 && <span className="nav-badge" style={{ background: "#D97706" }} title="Reservas por confirmar">{resPendientes}</span>}{v.id === "resenas" && resenasPendientes > 0 && <span className="nav-badge" style={{ background: "#D97706" }} title="Comentarios por aprobar">{resenasPendientes}</span>}{v.id === "disponibles" && webNuevos > 0 && <span className="nav-badge" style={{ background: C.success }} title="Contactos nuevos desde la página web">{webNuevos}</span>}
                 </button>
               ))}
             </div>
