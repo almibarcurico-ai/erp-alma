@@ -113,7 +113,6 @@
     .galeria-fotos img { width: 100%; height: auto; transition: transform .5s; }
     .galeria-fotos figure:hover img { transform: scale(1.04); }
     .galeria-fotos figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 14px 12px; color: #fff; font-weight: 700; font-size: 14.5px; background: linear-gradient(transparent, rgba(0,0,0,.65)); }
-    .visor .pie { position: absolute; bottom: 52px; color: #fff; font-weight: 700; font-size: 16px; text-align: center; left: 60px; right: 60px; }
 
     /* Tarjeta de socio */
     .socios { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; align-items: start; }
@@ -178,16 +177,24 @@
     .overlay { position: fixed; inset: 0; background: rgba(10,12,20,.6); backdrop-filter: blur(4px); display: flex; justify-content: center; align-items: flex-start; overflow-y: auto; padding: 28px 16px; z-index: 1000; }
     .modal { background: var(--bg); border-radius: 26px; width: 100%; max-width: 1100px; overflow: hidden; position: relative; }
     .cerrar { position: absolute; top: 14px; right: 14px; background: rgba(255,255,255,.96); border: none; width: 42px; height: 42px; border-radius: 50%; cursor: pointer; font-size: 18px; z-index: 5; box-shadow: var(--sombra); }
-    .galeria { display: grid; grid-template-columns: 2fr 1fr 1fr; grid-template-rows: 200px 200px; gap: 6px; background: #111; }
-    .galeria > div { overflow: hidden; position: relative; }
-    .galeria > div:first-child { grid-row: span 2; }
-    .galeria img { width: 100%; height: 100%; object-fit: cover; cursor: zoom-in; }
-    .galeria .mas { position: absolute; inset: 0; background: rgba(0,0,0,.5); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; pointer-events: none; }
-    .galeria.g1 { grid-template-columns: 1fr; grid-template-rows: 420px; }
-    .galeria.g2 { grid-template-columns: 2fr 1fr; }
-    .galeria.g2 > div:nth-child(2) { grid-row: span 2; }
-    .galeria.g3 { grid-template-columns: 2fr 1fr; }
+    /* Carrusel de fotos (ficha y visor): se desliza con el dedo, flechas, puntos y contador */
+    .carrusel { position: relative; background: #111; }
+    .carrusel .pista { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+    .carrusel .pista::-webkit-scrollbar { display: none; }
+    .carrusel .diapo { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; display: flex; align-items: center; justify-content: center; }
+    .galeria .diapo { height: 440px; }
+    .galeria .diapo img { width: 100%; height: 100%; object-fit: cover; cursor: zoom-in; user-select: none; -webkit-user-drag: none; }
     .galeria.g0 { display: flex; height: 260px; align-items: center; justify-content: center; font-size: 80px; background: linear-gradient(135deg, var(--arena-dim), var(--arena)); }
+    .flecha { position: absolute; top: 50%; transform: translateY(-50%); width: 46px; height: 46px; border-radius: 50%; border: none; background: rgba(255,255,255,.94); color: var(--text); font-size: 26px; line-height: 1; cursor: pointer; box-shadow: 0 4px 16px rgba(0,0,0,.25); z-index: 3; display: flex; align-items: center; justify-content: center; padding-bottom: 3px; }
+    .flecha.izq { left: 14px; } .flecha.der { right: 14px; }
+    .flecha:disabled { opacity: 0; pointer-events: none; }
+    .puntos { position: absolute; bottom: 14px; left: 0; right: 0; display: flex; justify-content: center; gap: 6px; z-index: 3; pointer-events: none; }
+    .puntos i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.55); transition: all .2s; }
+    .puntos i.on { background: #fff; width: 20px; border-radius: 4px; }
+    .contador { position: absolute; top: 14px; left: 14px; background: rgba(0,0,0,.6); color: #fff; font-size: 12.5px; font-weight: 700; padding: 4px 10px; border-radius: 99px; z-index: 3; }
+    .miniaturas { display: flex; gap: 6px; padding: 8px; overflow-x: auto; background: #111; scrollbar-width: thin; }
+    .miniaturas img { width: 74px; height: 52px; object-fit: cover; border-radius: 8px; opacity: .55; cursor: pointer; flex-shrink: 0; border: 2px solid transparent; }
+    .miniaturas img.on { opacity: 1; border-color: #fff; }
     .detalle { display: grid; grid-template-columns: 1.3fr 1fr; gap: 26px; padding: 26px; }
     .detalle h2 { margin: 0 0 6px; font-size: 32px; font-weight: 700; }
     .desc { color: var(--dim); line-height: 1.7; white-space: pre-line; }
@@ -230,11 +237,13 @@
     .tabla-res { width: 100%; max-width: 420px; text-align: left; font-size: 14.5px; }
     .tabla-res div { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); gap: 12px; }
 
-    .visor { position: fixed; inset: 0; background: rgba(0,0,0,.93); z-index: 1100; display: flex; align-items: center; justify-content: center; }
-    .visor img { max-width: 92vw; max-height: 86vh; border-radius: 10px; }
-    .visor button { position: absolute; background: rgba(255,255,255,.14); color: #fff; border: none; width: 48px; height: 48px; border-radius: 50%; font-size: 24px; cursor: pointer; }
-    .visor .izq { left: 14px; } .visor .der { right: 14px; } .visor .x { top: 14px; right: 14px; font-size: 20px; }
-    .visor .n { position: absolute; bottom: 20px; color: #fff; font-weight: 700; }
+    .visor { position: fixed; inset: 0; background: #000; z-index: 1100; }
+    .visor.carrusel, .visor .pista { height: 100%; }
+    .visor .diapo { height: 100%; padding: 56px 0 70px; }
+    .visor .diapo img { max-width: 100%; max-height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
+    .visor .x { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; border-radius: 50%; border: none; background: rgba(255,255,255,.16); color: #fff; font-size: 20px; cursor: pointer; z-index: 4; }
+    .visor .contador { top: 18px; left: 16px; }
+    .visor .pie-v { position: absolute; bottom: 40px; left: 16px; right: 16px; text-align: center; color: #fff; font-weight: 700; font-size: 15px; z-index: 3; }
 
     footer { background: var(--p); color: rgba(255,255,255,.75); padding: 44px 0 26px; }
     footer .cols { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
@@ -251,11 +260,11 @@
       .info { grid-template-columns: 1fr; }
       .detalle { grid-template-columns: 1fr; padding: 18px; }
       .reserva-box { position: static; }
-      .galeria, .galeria.g2, .galeria.g3 { grid-template-columns: 1fr 1fr; grid-template-rows: 250px 120px; }
-      .galeria > div:first-child { grid-column: 1/-1; grid-row: auto; }
-      .galeria.g2 > div:nth-child(2) { grid-row: auto; grid-column: 1/-1; }
-      .galeria > div:nth-child(n+4) { display: none; }
+      .galeria .diapo { height: 300px; }
+      .flecha { width: 38px; height: 38px; font-size: 22px; }
+      .miniaturas { display: none; }
     }
+    @media (hover: none) { .galeria .flecha { display: none; } }
     @media (max-width: 680px) {
       .menu a.ocultable { display: none; }
       .hero { min-height: 560px; }
@@ -684,12 +693,60 @@ function pintarCotizacion() {
   $("form-reserva").hidden = !!error;
 }
 
+// Carrusel: pista con scroll-snap (el dedo la desliza solo) + flechas, puntos, contador y miniaturas
+function carruselHTML(fotos, { clase = "", titulos = [], alt = "", miniaturas = false, cerrar = false } = {}) {
+  const varias = fotos.length > 1;
+  return `<div class="carrusel ${clase}">
+    ${cerrar ? `<button class="x" data-accion="cerrar" aria-label="Cerrar">✕</button>` : ""}
+    <div class="pista">${fotos.map((f, k) => `<div class="diapo"><img src="${esc(f)}" data-k="${k}" alt="${esc(titulos[k] || alt)}" ${k > 1 ? 'loading="lazy"' : ""} draggable="false"/></div>`).join("")}</div>
+    ${varias ? `<button class="flecha izq" data-dir="-1" aria-label="Foto anterior">‹</button><button class="flecha der" data-dir="1" aria-label="Foto siguiente">›</button>
+      <div class="contador">1 / ${fotos.length}</div><div class="puntos">${fotos.map((_, k) => `<i class="${k ? "" : "on"}"></i>`).join("")}</div>` : ""}
+    ${titulos.length ? `<div class="pie-v">${esc(titulos[0] || "")}</div>` : ""}
+  </div>${miniaturas && varias ? `<div class="miniaturas">${fotos.map((f, k) => `<img src="${esc(f)}" data-ir="${k}" class="${k ? "" : "on"}" alt="" loading="lazy"/>`).join("")}</div>` : ""}`;
+}
+function activarCarrusel(raiz, { inicio = 0, titulos = [], alTocar } = {}) {
+  const car = raiz.querySelector(".carrusel"), pista = car.querySelector(".pista"), n = pista.children.length;
+  const ancho = () => pista.clientWidth || 1;
+  const actual = () => Math.round(pista.scrollLeft / ancho());
+  const ir = (k, suave = true) => {
+    k = Math.max(0, Math.min(n - 1, k));
+    if (suave) pista.scrollTo({ left: k * ancho(), behavior: "smooth" });
+    else { pista.scrollLeft = k * ancho(); marcar(); }
+  };
+  const marcar = () => {
+    const k = actual();
+    car.querySelectorAll(".puntos i").forEach((p, i) => p.classList.toggle("on", i === k));
+    const minis = raiz.querySelector(".miniaturas");
+    if (minis) minis.querySelectorAll("img").forEach((m, i) => {
+      m.classList.toggle("on", i === k);
+      if (i === k && (m.offsetLeft < minis.scrollLeft || m.offsetLeft + m.offsetWidth > minis.scrollLeft + minis.clientWidth)) minis.scrollTo({ left: m.offsetLeft - 8, behavior: "smooth" });
+    });
+    const c = car.querySelector(".contador"); if (c) c.textContent = `${k + 1} / ${n}`;
+    const iz = car.querySelector(".flecha.izq"), de = car.querySelector(".flecha.der");
+    if (iz) iz.disabled = k === 0; if (de) de.disabled = k === n - 1;
+    const pie = car.querySelector(".pie-v"); if (pie) pie.textContent = titulos[k] || "";
+  };
+  let t; pista.addEventListener("scroll", () => { clearTimeout(t); t = setTimeout(marcar, 60); }, { passive: true });
+  raiz.addEventListener("click", e => {
+    const fl = e.target.closest(".flecha"); if (fl) { e.stopPropagation(); return ir(actual() + Number(fl.dataset.dir)); }
+    const mi = e.target.closest("[data-ir]"); if (mi) return ir(Number(mi.dataset.ir));
+    const img = e.target.closest(".diapo img"); if (img && alTocar) alTocar(Number(img.dataset.k));
+  });
+  // arrastre con el mouse en escritorio
+  let x0 = null, s0 = 0, movio = false;
+  pista.addEventListener("mousedown", e => { x0 = e.clientX; s0 = pista.scrollLeft; movio = false; pista.style.scrollSnapType = "none"; e.preventDefault(); });
+  window.addEventListener("mousemove", e => { if (x0 === null) return; const d = e.clientX - x0; if (Math.abs(d) > 5) movio = true; pista.scrollLeft = s0 - d; });
+  window.addEventListener("mouseup", e => {
+    if (x0 === null) return; const d = e.clientX - x0; x0 = null; pista.style.scrollSnapType = "";
+    if (movio) { const k0 = Math.round(s0 / ancho()); ir(k0 + (d < -40 ? 1 : d > 40 ? -1 : 0)); pista.addEventListener("click", ev => ev.stopPropagation(), { capture: true, once: true }); }
+  });
+  ir(inicio, false); requestAnimationFrame(() => ir(inicio, false));
+  return { ir, actual };
+}
+
 function galeriaHTML(c, f) {
   if (!f.length) return `<div class="galeria g0">🏡</div>`;
-  const minis = f.slice(1, 5), resto = f.length - 5;
-  return `<div class="galeria ${["", "g1", "g2", "g3"][f.length] || ""}">
-    <div><img src="${esc(f[0])}" data-k="0" alt="${esc(c.nombre)}"/></div>
-    ${minis.map((x, k) => `<div><img src="${esc(x)}" data-k="${k + 1}" alt="" loading="lazy"/>${k === minis.length - 1 && resto > 0 ? `<div class="mas">+${resto} fotos</div>` : ""}</div>`).join("")}</div>`;
+  return carruselHTML(f, { clase: "galeria", alt: c.nombre, miniaturas: true });
 }
 
 function abrir(id) {
@@ -742,6 +799,7 @@ function abrir(id) {
   </div></div>`;
   document.body.style.overflow = "hidden";
   pintarCalendario();
+  if (f.length) activarCarrusel($("overlay").querySelector(".modal"), { alTocar: k => verFoto(f, k) });
   if ($("wa-ficha")) $("wa-ficha").onclick = () => {
     const txt = `Hola, tengo una consulta sobre "${c.nombre}"${sel.llegada && sel.salida ? ` del ${fmtFecha(sel.llegada)} al ${fmtFecha(sel.salida)}` : ""}. ${location.origin}${location.pathname}#c=${c.id}`;
     $("wa-ficha").href = `https://wa.me/${wa}?text=${encodeURIComponent(txt)}`;
@@ -749,7 +807,6 @@ function abrir(id) {
   $("cerrar").onclick = cerrar;
   $("overlay").onclick = e => {
     if (e.target.id === "overlay") return cerrar();
-    const img = e.target.closest(".galeria img"); if (img) verFoto(f, Number(img.dataset.k));
   };
   $("copiar").onclick = () => navigator.clipboard.writeText(`${location.origin}${location.pathname}#c=${c.id}`).then(() => { $("copiar").textContent = "✓ Enlace copiado"; });
   // descuento de socio según el WhatsApp ingresado
@@ -812,20 +869,20 @@ function cerrar() {
   history.replaceState(null, "", location.pathname + location.search);
 }
 
-function verFoto(fotos, k, titulos) {
-  const pintar = () => {
-    $("visor-raiz").innerHTML = `<div class="visor" id="visor"><img src="${esc(fotos[k])}" alt=""/>${titulos && titulos[k] ? `<div class="pie">${esc(titulos[k])}</div>` : ""}${fotos.length > 1 ? `<button class="izq" aria-label="Anterior">‹</button><button class="der" aria-label="Siguiente">›</button><div class="n">${k + 1} / ${fotos.length}</div>` : ""}<button class="x" aria-label="Cerrar">✕</button></div>`;
-    $("visor").onclick = e => {
-      if (e.target.classList.contains("izq")) { k = (k - 1 + fotos.length) % fotos.length; pintar(); }
-      else if (e.target.classList.contains("der")) { k = (k + 1) % fotos.length; pintar(); }
-      else if (e.target.tagName !== "IMG") $("visor-raiz").innerHTML = "";
-    };
-  };
-  pintar();
+let visorCtl = null;
+function verFoto(fotos, k, titulos = []) {
+  $("visor-raiz").innerHTML = carruselHTML(fotos, { clase: "visor", titulos, cerrar: true });
+  const v = $("visor-raiz");
+  visorCtl = activarCarrusel(v, { inicio: k, titulos });
+  v.querySelector(".visor").addEventListener("click", e => {
+    if (e.target.closest("[data-accion=cerrar]") || (!e.target.closest("img") && !e.target.closest(".flecha"))) cerrarVisor();
+  });
 }
+function cerrarVisor() { $("visor-raiz").innerHTML = ""; visorCtl = null; }
 
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape") { if ($("visor-raiz").innerHTML) $("visor-raiz").innerHTML = ""; else if ($("modal-raiz").innerHTML) cerrar(); }
+  if (e.key === "Escape") { if ($("visor-raiz").innerHTML) cerrarVisor(); else if ($("modal-raiz").innerHTML) cerrar(); }
+  if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && visorCtl) visorCtl.ir(visorCtl.actual() + (e.key === "ArrowRight" ? 1 : -1));
 });
 
 $("galeria-fotos").addEventListener("click", e => { const f = e.target.closest("figure"); if (f) verFoto(galeria.map(g => g.url), Number(f.dataset.k), galeria.map(g => g.titulo)); });
