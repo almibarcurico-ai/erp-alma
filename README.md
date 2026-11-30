@@ -55,5 +55,6 @@ Proyecto Supabase `qipo-arriendos`. Las migraciones están en `supabase/migratio
 | `20261026000000_fotos_privadas_inventario.sql` | aplicada |
 | `20261130000000_cabanas_reservas.sql` | aplicada |
 | `20261130010000_cabanas_galeria.sql` | aplicada |
+| `20261130020000_cabanas_ubicacion_exacta.sql` | aplicada |
 
 Los administradores de plataforma (Torre de Control HM) se cargan en `privado.admins_invitados` directamente en la base y quedan activos al registrarse con ese correo. La función `plataforma_empresas()` resume cada empresa cliente (plan, estado, unidades, ingreso mensual). Todo lo de plataforma exige verificación en dos pasos, y Soporte HM entra a una empresa solo con un acceso temporal de 2 horas (`abrir_acceso_soporte`) que el cliente ve en su bitácora.
