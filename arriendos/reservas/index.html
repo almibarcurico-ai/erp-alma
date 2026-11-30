@@ -302,16 +302,21 @@
       <div class="titulo-sec"><div class="kicker">Comentarios</div><h2 class="serif">Lo que dicen nuestros huéspedes</h2></div>
       <div class="resumen-res" id="resumen-res"></div>
       <div class="resenas" id="lista-resenas"></div>
-      <div class="panel" style="margin-top:22px;max-width:640px">
-        <h3>Deja tu comentario</h3>
-        <form id="form-resena" style="display:flex;flex-direction:column;gap:12px">
-          <div class="elegir-estrellas" id="r-estrellas" role="radiogroup" aria-label="Calificación"></div>
+      <div class="panel" style="margin-top:22px;max-width:640px" id="panel-resena">
+        <h3>¿Ya te alojaste con nosotros?</h3>
+        <form id="form-codigo" style="display:flex;flex-direction:column;gap:12px">
+          <div style="color:var(--dim)">Después de tu salida puedes calificar tu estadía. Ingresa el código de tu reserva (te lo enviamos al reservar).</div>
           <div class="fila">
-            <div class="campo"><label for="r-nombre">Nombre</label><input id="r-nombre" maxlength="80" required autocomplete="given-name"/></div>
-            <div class="campo"><label for="r-cabana">Cabaña</label><select id="r-cabana"></select></div>
+            <div class="campo"><label for="r-codigo">Código de reserva</label><input id="r-codigo" maxlength="10" required autocomplete="off" style="text-transform:uppercase;letter-spacing:.12em;font-weight:700" placeholder="Ej: A1B2C3"/></div>
+            <div class="campo" style="justify-content:flex-end"><button class="btn btn-p" id="r-validar">Calificar mi estadía</button></div>
           </div>
+          <div id="r-estado-codigo"></div>
+        </form>
+        <form id="form-resena" style="display:flex;flex-direction:column;gap:12px" hidden>
+          <div id="r-saludo" style="font-weight:600"></div>
+          <div class="elegir-estrellas" id="r-estrellas" role="radiogroup" aria-label="Calificación"></div>
+          <div class="campo"><label for="r-nombre">Tu nombre</label><input id="r-nombre" maxlength="80" required autocomplete="given-name"/></div>
           <div class="campo"><label for="r-texto">Comentario</label><textarea id="r-texto" rows="3" maxlength="1500" required placeholder="¿Cómo fue tu estadía?"></textarea></div>
-          <div class="campo"><label for="r-codigo">Código de reserva (opcional, marca tu comentario como verificado)</label><input id="r-codigo" maxlength="10" style="text-transform:uppercase"/></div>
           <input class="oculto" id="r-sitio" tabindex="-1" autocomplete="off" aria-hidden="true"/>
           <div id="r-estado"></div>
           <button class="btn btn-p" id="r-enviar" style="align-self:flex-start">Enviar comentario</button>
@@ -446,7 +451,6 @@ function aplicarMarca() {
   ].filter(Boolean).join("") || "—";
   $("pie-legal").textContent = `© ${new Date().getFullYear()} ${E.nombre}`;
   $("pie").hidden = false;
-  $("r-cabana").innerHTML = `<option value="">General</option>` + cabanas.map(c => `<option value="${esc(c.id)}">${esc(c.nombre)}</option>`).join("");
 }
 
 let galeria = [];
@@ -488,7 +492,7 @@ function pintarLista() {
 function pintarResenas() {
   const prom = promedio(resenas);
   $("resumen-res").innerHTML = resenas.length ? `<div class="grande">${prom.toFixed(1)}</div><div><div class="estrellas" style="font-size:22px">${pintaEstrellas(prom)}</div><div style="color:var(--dim)">${resenas.length} comentario${resenas.length === 1 ? "" : "s"}</div></div>`
-    : `<div style="color:var(--dim)">Aún no hay comentarios. ¡Sé el primero en contar tu experiencia!</div>`;
+    : `<div style="color:var(--dim)">Aún no hay comentarios. Aquí aparecerán las calificaciones de nuestros huéspedes.</div>`;
   $("lista-resenas").innerHTML = resenas.map(r => {
     const cab = cabanas.find(c => c.id === r.unidad);
     const fecha = new Date(r.creado);
@@ -713,6 +717,19 @@ $("buscador").onsubmit = e => {
   $("cabanas").scrollIntoView({ behavior: "smooth" });
 };
 $("r-estrellas").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { estrellas = Number(b.dataset.n); pintarResenas(); } });
+// Paso 1: el código de una estadía terminada habilita el formulario
+async function validarCodigo(codigo) {
+  const estado = $("r-estado-codigo");
+  $("r-validar").disabled = true; estado.innerHTML = "";
+  try {
+    const d = await rpc("web_resena_codigo", { p_slug: slug, p_codigo: codigo });
+    $("form-codigo").hidden = true; $("form-resena").hidden = false;
+    $("r-saludo").textContent = `${d.nombre ? `¡Hola ${d.nombre}! ` : ""}¿Cómo fue tu estadía${d.cabana ? ` en ${d.cabana}` : ""}?`;
+    if (d.nombre && !$("r-nombre").value) $("r-nombre").value = d.nombre;
+  } catch (err) { estado.innerHTML = `<div class="msg error">${esc(err.message)}</div>`; }
+  $("r-validar").disabled = false;
+}
+$("form-codigo").onsubmit = e => { e.preventDefault(); validarCodigo($("r-codigo").value); };
 $("form-resena").onsubmit = async e => {
   e.preventDefault();
   if ($("r-sitio").value) return;
@@ -720,9 +737,9 @@ $("form-resena").onsubmit = async e => {
   if (!estrellas) { estado.innerHTML = `<div class="msg error">Elige de 1 a 5 estrellas.</div>`; return; }
   $("r-enviar").disabled = true; estado.innerHTML = "";
   try {
-    await rpc("web_resena", { p_slug: slug, p_unidad: $("r-cabana").value || null, p_nombre: $("r-nombre").value, p_nota: estrellas, p_comentario: $("r-texto").value, p_codigo: $("r-codigo").value });
-    $("form-resena").reset(); estrellas = 0; pintarResenas();
-    estado.innerHTML = `<div class="msg ok">¡Gracias por tu comentario! Lo publicaremos después de revisarlo.</div>`;
+    await rpc("web_resena", { p_slug: slug, p_unidad: null, p_nombre: $("r-nombre").value, p_nota: estrellas, p_comentario: $("r-texto").value, p_codigo: $("r-codigo").value });
+    $("panel-resena").innerHTML = `<h3>¡Gracias por tu comentario!</h3><div class="msg ok">Lo publicaremos después de revisarlo. Esperamos verte de vuelta pronto.</div>`;
+    return;
   } catch (err) { estado.innerHTML = `<div class="msg error">${esc(err.message)}</div>`; }
   $("r-enviar").disabled = false;
 };
@@ -741,6 +758,9 @@ async function cargar(silencioso) {
     await cargar();
     const m = location.hash.match(/^#c=([0-9a-f-]{36})$/);
     if (m) abrir(m[1]);
+    // enlace del mensaje "pedir comentario": ?resena=CODIGO abre el formulario con el código
+    const cod = new URLSearchParams(location.search).get("resena");
+    if (cod) { $("r-codigo").value = cod.toUpperCase(); $("resenas").scrollIntoView(); validarCodigo(cod); }
   } catch (e) {
     $("titulo").textContent = e.message === "no-existe" ? "Página no disponible" : "No se pudo cargar";
     $("descripcion").textContent = e.message === "no-existe" ? "Esta página de reservas no existe o no está publicada." : "Revisa tu conexión e intenta de nuevo.";
