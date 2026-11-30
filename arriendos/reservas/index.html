@@ -70,19 +70,13 @@
     .hero p { margin: 0 0 26px; font-size: 17px; color: rgba(255,255,255,.86); max-width: 640px; }
     .sellos { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 26px; }
     .sello { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); padding: 6px 12px; border-radius: 99px; font-size: 13px; font-weight: 600; display: inline-flex; gap: 6px; align-items: center; }
-    .buscador { background: #fff; color: var(--text); border-radius: 20px; padding: 10px; box-shadow: 0 30px 60px rgba(0,0,0,.3); display: grid; grid-template-columns: 1fr 1fr 0.8fr auto; gap: 8px; max-width: 860px; }
-    .buscador .c { background: var(--bg); border-radius: 13px; padding: 8px 12px; display: flex; flex-direction: column; min-width: 0; }
-    .buscador label, .campo label { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-    .buscador input, .buscador select { border: none; background: transparent; padding: 2px 0; font-weight: 600; outline: none; width: 100%; min-width: 0; }
-    .buscador .btn { padding: 0 24px; }
+    .campo label { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 
     section.bloque { padding: 64px 0; }
     .titulo-sec { margin-bottom: 24px; }
     .kicker { font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #9A6B2F; margin-bottom: 6px; }
     .titulo-sec h2 { margin: 0; font-size: clamp(28px, 3.6vw, 40px); line-height: 1.1; font-weight: 700; }
     .titulo-sec p { margin: 8px 0 0; color: var(--dim); }
-    .aviso-busqueda { background: var(--arena-dim); border-radius: 14px; padding: 12px 16px; margin-bottom: 18px; display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; font-weight: 600; }
-    .aviso-busqueda button { border: none; background: none; color: var(--p); font-weight: 800; cursor: pointer; text-decoration: underline; }
 
     /* Tarjetas */
     .lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 22px; }
@@ -269,8 +263,6 @@
       .menu a.ocultable { display: none; }
       .hero { min-height: 560px; }
       .hero-logo { width: 92px; height: 92px; }
-      .buscador { grid-template-columns: 1fr 1fr; }
-      .buscador .btn { grid-column: 1/-1; padding: 13px; }
       section.bloque { padding: 44px 0; }
       .meses { grid-template-columns: 1fr; }
       .mes + .mes { display: none; }
@@ -292,18 +284,11 @@
     <h1 class="serif" id="titulo">Cargando…</h1>
     <p id="descripcion"></p>
     <div class="sellos" id="sellos"></div>
-    <form class="buscador" id="buscador" hidden>
-      <div class="c"><label for="b-llegada">Llegada</label><input id="b-llegada" type="date"/></div>
-      <div class="c"><label for="b-salida">Salida</label><input id="b-salida" type="date"/></div>
-      <div class="c"><label for="b-personas">Personas</label><select id="b-personas"></select></div>
-      <button class="btn btn-p" type="submit"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Ver disponibilidad</button>
-    </form>
   </div></header>
 
   <main>
     <section class="bloque" id="cabanas"><div class="wrap">
       <div class="titulo-sec"><div class="kicker">Nuestras cabañas</div><h2 class="serif">Elige tu cabaña</h2><p>Revisa las fotos, la disponibilidad y reserva en línea. Te confirmamos por WhatsApp.</p></div>
-      <div id="aviso-busqueda"></div>
       <div class="lista" id="lista"></div>
     </div></section>
 
@@ -543,10 +528,6 @@ function aplicarMarca() {
     E.fidelidad ? `<a href="#socios" style="color:inherit;text-decoration:none">🎁 Socios: hasta ${E.fidelidad.pct3}% de descuento</a>` : "",
     `🕒 Check-in ${esc(E.checkIn)}`,
   ].filter(Boolean).map(t => `<span class="sello">${t}</span>`).join("");
-  $("b-personas").innerHTML = Array.from({ length: Math.max(cap, 1) }, (_, i) => `<option value="${i + 1}">${i + 1} persona${i ? "s" : ""}</option>`).join("");
-  $("b-personas").value = String(Math.min(2, Math.max(cap, 1)));
-  $("b-llegada").min = E.hoy; $("b-salida").min = sumar(E.hoy, 1);
-  $("buscador").hidden = false;
   const wa = telWA(E.whatsapp);
   if (wa) { $("wa-flotante").href = `https://wa.me/${wa}?text=${encodeURIComponent(`Hola, tengo una consulta sobre las cabañas (${location.origin}${location.pathname})`)}`; $("wa-flotante").hidden = false; }
   // Información
@@ -602,9 +583,7 @@ function pintarLista() {
   const conFechas = busqueda.llegada && busqueda.salida;
   let lista = [...cabanas];
   if (conFechas) lista.sort((a, b) => (libre(b, busqueda.llegada, busqueda.salida) - libre(a, busqueda.llegada, busqueda.salida)));
-  $("aviso-busqueda").innerHTML = conFechas ? `<div class="aviso-busqueda"><span>📅 ${fmtFecha(busqueda.llegada)} al ${fmtFecha(busqueda.salida)} · ${noches(busqueda.llegada, busqueda.salida)} noches · ${busqueda.personas} persona${busqueda.personas > 1 ? "s" : ""}</span><button id="quitar-busqueda">Quitar fechas</button></div>` : "";
   $("lista").innerHTML = lista.length ? lista.map(tarjetaHTML).join("") : `<div class="vacio">Pronto publicaremos nuestras cabañas.</div>`;
-  if ($("quitar-busqueda")) $("quitar-busqueda").onclick = () => { busqueda.llegada = busqueda.salida = ""; $("b-llegada").value = $("b-salida").value = ""; pintarLista(); };
 }
 
 function pintarResenas() {
@@ -814,10 +793,11 @@ function abrir(id) {
   if (E.fidelidad) $("f-tel").addEventListener("input", () => {
     clearTimeout(tTel);
     tTel = setTimeout(async () => {
+      if (!$("f-tel")) return; // la ficha ya se cerró o se envió la reserva
       const tel = $("f-tel").value.replace(/\D/g, "");
       let d = 0;
       if (tel.length >= 8) { try { d = Number(await rpc("web_socio_descuento", { p_slug: slug, p_telefono: $("f-tel").value })) || 0; } catch {} }
-      if (sel && d !== (sel.dcto || 0)) { sel.dcto = d; pintarCotizacion(); }
+      if (sel && $("cotizacion") && d !== (sel.dcto || 0)) { sel.dcto = d; pintarCotizacion(); }
     }, 450);
   });
   $("form-reserva").onsubmit = async e => {
@@ -888,15 +868,6 @@ document.addEventListener("keydown", e => {
 $("galeria-fotos").addEventListener("click", e => { const f = e.target.closest("figure"); if (f) verFoto(galeria.map(g => g.url), Number(f.dataset.k), galeria.map(g => g.titulo)); });
 $("lista").addEventListener("click", e => { const t = e.target.closest(".tarjeta"); if (t) abrir(t.dataset.id); });
 $("lista").addEventListener("keydown", e => { const t = e.target.closest(".tarjeta"); if (t && e.key === "Enter") abrir(t.dataset.id); });
-$("b-llegada").addEventListener("change", () => { const v = $("b-llegada").value; if (v) { $("b-salida").min = sumar(v, 1); if (!$("b-salida").value || $("b-salida").value <= v) $("b-salida").value = sumar(v, 2); } });
-$("buscador").onsubmit = e => {
-  e.preventDefault();
-  const l = $("b-llegada").value, s = $("b-salida").value;
-  if (!l || !s || s <= l) { $("b-llegada").focus(); return; }
-  Object.assign(busqueda, { llegada: l, salida: s, personas: Number($("b-personas").value) });
-  pintarLista();
-  $("cabanas").scrollIntoView({ behavior: "smooth" });
-};
 $("r-estrellas").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { estrellas = Number(b.dataset.n); pintarResenas(); } });
 // Paso 1: el código de una estadía terminada habilita el formulario
 async function validarCodigo(codigo) {
