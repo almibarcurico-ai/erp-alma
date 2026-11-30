@@ -3684,6 +3684,7 @@ function WebCard() {
     const slug = aSlug(w.slug);
     if (slug.length < 3) return toast("La dirección debe tener al menos 3 letras o números");
     // sin un teléfono o correo los interesados no tienen cómo escribir (salvo el formulario)
+    if (w.activa && esCabanas(st) && !(w.whatsapp || st.empresa.telefono)) return toast("Para publicar la página de reservas agrega el WhatsApp de contacto: los clientes lo usan para enviar su reserva y consultar.");
     if (w.activa && !(w.whatsapp || st.empresa.telefono || w.email || st.empresa.email) && !confirm("La página no tiene WhatsApp ni correo de contacto: los interesados solo podrán usar el formulario. ¿Publicarla de todas formas?")) return;
     // solo los datos de esta tarjeta: lo de reservas (cabañas) se guarda en su propia tarjeta
     const web = { activa: w.activa, titulo: w.titulo, descripcion: w.descripcion, color: w.color, whatsapp: w.whatsapp, email: w.email, logo: w.logo || "", portada: w.portada || "" };
@@ -4828,7 +4829,7 @@ function ResenasView() {
 function CabanasCard() {
   const { st, update, toast } = useApp();
   const cab = esCabanas(st);
-  const [w, setW] = useState(() => ({ checkIn: "15:00", checkOut: "12:00", abonoPct: 30, temporadas: [], pago: "", reglas: "", instagram: "", ...st.empresa.web, fidelidad: fidelidadDe(st) }));
+  const [w, setW] = useState(() => ({ checkIn: "15:00", checkOut: "12:00", abonoPct: 30, temporadas: [], pago: "", reglas: "", cancelacion: "", instagram: "", ...st.empresa.web, fidelidad: fidelidadDe(st) }));
   const setF = (k, v) => setW(x => ({ ...x, fidelidad: { ...x.fidelidad, [k]: v } }));
   const set = (k, v) => setW(x => ({ ...x, [k]: v }));
   const setT = (i, k, v) => set("temporadas", w.temporadas.map((t, j) => j === i ? { ...t, [k]: v } : t));
@@ -4842,7 +4843,7 @@ function CabanasCard() {
     if (malas.length) return toast("Revisa las temporadas: cada una necesita fecha de inicio y término");
     const abono = Math.max(0, Math.min(100, Number(w.abonoPct) || 0));
     const pct = v => Math.max(0, Math.min(90, Math.round(Number(v) || 0)));
-    const propios = { checkIn: w.checkIn, checkOut: w.checkOut, abonoPct: abono, temporadas: w.temporadas, pago: w.pago, reglas: w.reglas, instagram: (w.instagram || "").replace(/^@/, "").trim(),
+    const propios = { checkIn: w.checkIn, checkOut: w.checkOut, abonoPct: abono, temporadas: w.temporadas, pago: w.pago, reglas: w.reglas, cancelacion: (w.cancelacion || "").trim(), instagram: (w.instagram || "").replace(/^@/, "").trim(),
       fidelidad: { activa: !!w.fidelidad.activa, pct2: pct(w.fidelidad.pct2), pct3: pct(w.fidelidad.pct3) } };
     update(s => { s.empresa = { ...s.empresa, web: { ...s.empresa.web, ...propios } }; }, "Actualizó la configuración de reservas");
     toast("Guardado");
@@ -4866,6 +4867,7 @@ function CabanasCard() {
           <Campo label="Instagram"><input className="input" value={w.instagram || ""} onChange={e => set("instagram", e.target.value)} placeholder="@micabana" /></Campo>
           <Campo label="Cómo pagar el abono (se muestra al reservar)" span><textarea className="input" rows={3} value={w.pago || ""} onChange={e => set("pago", e.target.value)} placeholder={"Ej: Transferir a Banco Estado, Cuenta RUT 12.345.678-9, Juan Pérez, juan@correo.cl. Enviar comprobante por WhatsApp."} /></Campo>
           <Campo label="Reglas de la casa" span><textarea className="input" rows={4} value={w.reglas || ""} onChange={e => set("reglas", e.target.value)} placeholder="Horarios, mascotas, ruidos, uso de la tinaja…" /></Campo>
+          <Campo label="Política de cancelación (se muestra antes de reservar)" span><textarea className="input" rows={2} value={w.cancelacion || ""} onChange={e => set("cancelacion", e.target.value)} placeholder="Ej: Con más de 7 días de aviso te devolvemos el abono o lo dejamos para otra fecha. Con menos de 7 días, el abono no se devuelve." /></Campo>
         </div>
         <div className="section-title row between"><span>Temporada alta</span><button className="btn btn-ghost btn-sm" onClick={() => set("temporadas", [...w.temporadas, { nombre: "", desde: "", hasta: "" }])}>+ Agregar temporada</button></div>
         <div className="muted" style={{ marginBottom: 8 }}>Las noches dentro de estas fechas se cobran con la tarifa de temporada alta de cada cabaña (si la tiene).</div>
