@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
   <title>Reserva tu cabaña</title>
   <meta name="description" content="Cabañas disponibles: fotos, disponibilidad, precios y reservas en línea"/>
   <meta name="theme-color" content="#1F2A44"/>
@@ -32,8 +32,9 @@
       --sombra-alta: 0 2px 4px rgba(20,20,30,.06), 0 18px 40px rgba(20,20,30,.14);
     }
     * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-    body { margin: 0; font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    html { scroll-behavior: smooth; overflow-x: clip; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; }
+    a, button, input, select, textarea, label, .dia, .tarjeta, figure { touch-action: manipulation; }
+    body { overflow-x: clip; margin: 0; font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
     a { color: inherit; }
     img { display: block; }
     button, input, select, textarea { font: inherit; color: inherit; }
@@ -164,11 +165,11 @@
     .msg { font-size: 14px; padding: 10px 12px; border-radius: 12px; }
     .msg.ok { background: var(--ok-bg); color: var(--ok); }
     .msg.error { background: var(--no-bg); color: #8A1A1A; }
-    .oculto { position: absolute; left: -9999px; }
+    .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; opacity: 0; pointer-events: none; }
 
     /* Ficha */
-    .overlay { position: fixed; inset: 0; background: rgba(10,12,20,.6); backdrop-filter: blur(4px); display: flex; justify-content: center; align-items: flex-start; overflow-y: auto; padding: 28px 16px; z-index: 1000; }
-    .modal { background: var(--bg); border-radius: 26px; width: 100%; max-width: 1100px; overflow: hidden; position: relative; }
+    .overlay { position: fixed; inset: 0; background: rgba(10,12,20,.6); backdrop-filter: blur(4px); display: flex; justify-content: center; align-items: flex-start; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 28px 16px; z-index: 1000; }
+    .modal { background: var(--bg); border-radius: 26px; width: 100%; max-width: min(1100px, 100%); overflow: hidden; position: relative; }
     .cerrar { position: absolute; top: 14px; right: 14px; background: rgba(255,255,255,.96); border: none; width: 42px; height: 42px; border-radius: 50%; cursor: pointer; font-size: 18px; z-index: 5; box-shadow: var(--sombra); width: 44px; height: 44px; }
     /* Carrusel de fotos (ficha y visor): se desliza con el dedo, flechas, puntos y contador */
     .carrusel { position: relative; background: #111; }
@@ -190,7 +191,6 @@
     .miniaturas img.on { opacity: 1; border-color: #fff; }
     .detalle { display: grid; grid-template-columns: 1.3fr 1fr; grid-template-areas: "cab caja" "cal caja" "info caja"; grid-template-rows: auto auto 1fr; column-gap: 26px; padding: 26px; }
     .d-cab { grid-area: cab; } .d-cal { grid-area: cal; } .d-info { grid-area: info; } .reserva-box { grid-area: caja; }
-    .barra-reserva { display: none; }
     .modal.confirmada .carrusel, .modal.confirmada .miniaturas, .modal.confirmada .galeria { display: none !important; }
     .pasos { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; text-align: left; width: 100%; max-width: 460px; }
     .pasos li { display: flex; gap: 12px; align-items: flex-start; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; }
@@ -263,19 +263,16 @@
     footer a { text-decoration: none; display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
     footer a:hover { color: #fff; }
     footer .legal { border-top: 1px solid rgba(255,255,255,.12); margin-top: 28px; padding-top: 18px; font-size: 12.5px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-    .wa-flotante { position: fixed; right: 16px; bottom: 16px; width: 58px; height: 58px; border-radius: 50%; background: var(--wa); display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 26px rgba(18,140,62,.4); z-index: 900; }
+    .wa-flotante { position: fixed; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: 58px; height: 58px; border-radius: 50%; background: var(--wa); display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 26px rgba(18,140,62,.4); z-index: 900; }
     .wa-flotante svg, .ico-wa { fill: #fff; }
     .wa-flotante svg { width: 30px; height: 30px; }
     .ico-wa { width: 18px; height: 18px; }
 
     @media (max-width: 900px) {
       .info { grid-template-columns: 1fr; }
-      .detalle { grid-template-columns: 1fr; grid-template-areas: "cab" "cal" "caja" "info"; grid-template-rows: none; padding: 18px 18px 96px; }
+      .detalle { grid-template-columns: 1fr; grid-template-areas: "cab" "cal" "caja" "info"; grid-template-rows: none; padding: 18px; }
       .reserva-box { position: static; margin-top: 18px; }
-      .barra-reserva { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1001; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--p); color: #fff; box-shadow: 0 -6px 20px rgba(0,0,0,.18); }
-      .barra-reserva b { font-size: 18px; display: block; line-height: 1.2; }
-      .barra-reserva span { font-size: 13px; opacity: .85; }
-      .barra-reserva .btn { background: var(--arena); color: var(--p); border-color: var(--arena); padding: 12px 20px; white-space: nowrap; }
+      .campo input, .campo select, .campo textarea { font-size: 16px; }
       .galeria .diapo { height: 300px; }
       .flecha { width: 38px; height: 38px; font-size: 22px; }
       .miniaturas { display: none; }
@@ -735,7 +732,7 @@ function pintarCotizacion() {
   const box = $("cotizacion");
   if (!sel.llegada || !sel.salida) {
     box.innerHTML = `<div style="color:var(--dim);font-size:14px">${sel.llegada ? `Llegada: <b>${fmtFecha(sel.llegada)}</b>. Elige la salida en el calendario.` : "Elige tus fechas en el calendario para ver el precio total."}</div>`;
-    $("form-reserva").hidden = true; pintarBarra(); return;
+    $("form-reserva").hidden = true; return;
   }
   const q = cotizar(c, sel.llegada, sel.salida);
   const dcto = Number(sel.dcto) || 0, totalFinal = Math.round(q.total * (100 - dcto) / 100), abonoFinal = Math.round(totalFinal * (Number(E.abonoPct) || 0) / 100);
@@ -751,15 +748,6 @@ function pintarCotizacion() {
     </div>${error ? `<div class="msg error">${error}</div>` : ""}`;
   $("limpiar-fechas").onclick = () => { sel.llegada = sel.salida = ""; pintarCalendario(); };
   $("form-reserva").hidden = !!error;
-  pintarBarra(error ? null : { total: totalFinal, noches: q.noches });
-}
-// Barra inferior fija (solo celular): precio o total y el botón que lleva al paso siguiente
-function pintarBarra(q) {
-  const b = $("barra-reserva"); if (!b || !sel) return;
-  const a = aloj(sel.c);
-  b.innerHTML = q
-    ? `<div><b>${fmtCLP(q.total)}</b><span>${q.noches} noche${q.noches > 1 ? "s" : ""} · ${fmtDia(sel.llegada)} → ${fmtDia(sel.salida)}</span></div><button type="button" class="btn" data-ir="form">Reservar</button>`
-    : `<div><b>${Number(a.precioNoche) ? fmtCLP(a.precioNoche) : "Consultar"}</b><span>${Number(a.precioNoche) ? "por noche la cabaña" : "precio"}</span></div><button type="button" class="btn" data-ir="cal">${sel.llegada ? "Elegir salida" : "Elegir fechas"}</button>`;
 }
 
 // Carrusel: pista con scroll-snap (el dedo la desliza solo) + flechas, puntos, contador y miniaturas
@@ -872,15 +860,10 @@ function abrir(id, desdeHistorial) {
         <button class="btn btn-bloque" id="copiar">🔗 Copiar enlace de esta cabaña</button>
       </aside>
     </div>
-  </div></div><div class="barra-reserva" id="barra-reserva"></div>`;
+  </div></div>`;
   document.body.style.overflow = "hidden";
   pintarCalendario();
   $("cerrar").focus();
-  $("barra-reserva").onclick = e => {
-    const b = e.target.closest("[data-ir]"); if (!b) return;
-    if (b.dataset.ir === "form") { $("form-reserva").scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(() => $("f-tel").focus({ preventScroll: true }), 400); }
-    else $("calendario").scrollIntoView({ behavior: "smooth", block: "start" });
-  };
   if (f.length) activarCarrusel($("overlay").querySelector(".modal"), { alTocar: k => verFoto(f, k) });
   if ($("wa-ficha")) $("wa-ficha").onclick = () => {
     const txt = `Hola, tengo una consulta sobre "${c.nombre}"${sel.llegada && sel.salida ? ` del ${fmtFecha(sel.llegada)} al ${fmtFecha(sel.salida)}` : ""}. ${location.origin}${location.pathname}#c=${c.id}`;
@@ -936,7 +919,6 @@ function confirmacion(c, r, nombre, personas) {
   const txt = `Hola, soy ${nombre}. Acabo de solicitar la reserva ${r.codigo}: "${c.nombre}" del ${fmtCorta(sel.llegada)} al ${fmtCorta(sel.salida)} (${r.noches} noches, ${personas} personas). Total ${fmtCLP(r.total)}${r.abono ? `, abono ${fmtCLP(r.abono)}` : ""}. ¿Me envían los datos para transferir?`;
   const contactoAlt = E.instagram ? `por Instagram <a href="https://instagram.com/${encodeURIComponent(E.instagram.replace(/^@/, ""))}" target="_blank" rel="noopener">@${esc(E.instagram.replace(/^@/, ""))}</a>` : E.email ? `a <a href="mailto:${esc(E.email)}">${esc(E.email)}</a>` : "";
   $("overlay").querySelector(".modal").classList.add("confirmada");
-  $("barra-reserva").hidden = true;
   $("detalle").innerHTML = `<div class="confirmacion" style="grid-column:1/-1">
     <div class="check" aria-hidden="true">✓</div>
     <h2 class="serif" style="margin:0" tabindex="-1" id="conf-titulo">¡Solicitud recibida, ${esc(nombre.split(" ")[0])}!</h2>
