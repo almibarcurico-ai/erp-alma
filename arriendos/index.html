@@ -579,7 +579,7 @@ const vacio = v => v == null ? "" : v;
 
 async function cargarEmpresa(E) {
   const f = t => () => sb.from(t).select("*").eq("empresa_id", E);
-  const [emp, sus, props, unis, cons, pags, abns, docs, ints, bit, mies, invs, plns, dueños, bancos, liqs, reajs, cfg, ress, rsns] = await Promise.all([
+  const [emp, sus, props, unis, cons, pags, abns, docs, ints, bit, mies, invs, plns, dueños, bancos, liqs, reajs, cfg, ress, rsns, scs] = await Promise.all([
     q(sb.from("empresas").select("*").eq("id", E).single()),
     q(sb.from("suscripciones").select("*, planes(*)").eq("empresa_id", E).maybeSingle()),
     todas(() => f("propiedades")().order("creado")),
@@ -600,6 +600,7 @@ async function cargarEmpresa(E) {
     sb.from("plataforma_config").select("clave, valor"),
     todas(() => f("reservas")().order("llegada")),
     todas(() => f("resenas")().order("creado", { ascending: false })),
+    todas(() => f("socios")().order("creado", { ascending: false })),
   ]);
   const plan = sus && sus.planes;
   const propDeUnidad = Object.fromEntries(unis.map(u => [u.id, u.propiedad_id]));
@@ -640,7 +641,8 @@ async function cargarEmpresa(E) {
     // Reservas y comentarios (cabañas): se escriben directo en la base, no pasan por sincronizar()
     reservas: ress.map(r => ({ id: r.id, unidadId: r.unidad_id, codigo: r.codigo, tipo: r.tipo, estado: r.estado, origen: r.origen, llegada: r.llegada, salida: r.salida,
       noches: nochesEntre(r.llegada, r.salida), personas: r.personas || "", nombre: r.nombre || "", telefono: r.telefono || "", email: r.email || "", mensaje: r.mensaje || "",
-      nota: r.nota || "", total: r.total, abono: r.abono, pagado: r.pagado, creado: r.creado })),
+      nota: r.nota || "", total: r.total, abono: r.abono, pagado: r.pagado, creado: r.creado, socioId: r.socio_id || "", descuentoPct: r.descuento_pct || 0 })),
+    socios: scs.map(x => ({ id: x.id, codigo: x.codigo, nombre: x.nombre, telefono: x.telefono, rut: x.rut || "", cumpleanos: x.cumpleanos || "", visitasPrevias: x.visitas_previas || 0, notas: x.notas || "", origen: x.origen, creado: x.creado })),
     resenas: rsns.map(r => ({ id: r.id, unidadId: r.unidad_id, nombre: r.nombre, nota: r.nota, comentario: r.comentario, respuesta: r.respuesta || "", publicada: r.publicada, verificada: r.verificada, creado: r.creado })),
   };
 }
@@ -4549,6 +4551,8 @@ function ReservaModal({ inicial, onClose }) {
   const [autoTotal, setAutoTotal] = useState(nueva);
   const [guardando, setGuardando] = useState(false);
   const cab = cabs.find(x => x.u.id === r.unidadId);
+  const socio = r.tipo === "reserva" ? socioPorTel(st, r.telefono) : null;
+  const dctoSocio = socio ? descuentoSocio(st, visitasSocio(st, socio, r.id)) : 0;
   const set = (k, v) => setR(x => {
     const n = { ...x, [k]: v };
     if (k === "llegada" && v && (!n.salida || n.salida <= v)) n.salida = diaMas(v, Math.max(1, Number(((cab && cab.u.alojamiento) || {}).minNoches) || 1));
@@ -4558,8 +4562,9 @@ function ReservaModal({ inicial, onClose }) {
   useEffect(() => {
     if (!autoTotal || r.tipo === "bloqueo" || !cab || !r.llegada || !r.salida || r.salida <= r.llegada) return;
     const q = cotizarEstadia(cab.u, st.empresa.web, r.llegada, r.salida);
-    setR(x => ({ ...x, total: q.total, abono: q.abono }));
-  }, [autoTotal, r.unidadId, r.llegada, r.salida, r.tipo]);
+    const total = Math.round(q.total * (100 - dctoSocio) / 100);
+    setR(x => ({ ...x, total, abono: Math.round(total * (st.empresa.web.abonoPct != null ? Number(st.empresa.web.abonoPct) : 30) / 100), descuentoPct: dctoSocio }));
+  }, [autoTotal, r.unidadId, r.llegada, r.salida, r.tipo, dctoSocio]);
   const noches = nochesEntre(r.llegada, r.salida);
   const choques = r.unidadId && r.llegada && r.salida > r.llegada ? st.reservas.filter(x => x.id !== r.id && x.unidadId === r.unidadId && activa(x) && x.llegada < r.salida && r.llegada < x.salida) : [];
   const cap = Number(((cab && cab.u.alojamiento) || {}).capacidad) || 0;
@@ -4570,7 +4575,8 @@ function ReservaModal({ inicial, onClose }) {
     if (r.tipo === "reserva" && !r.nombre.trim()) return toast("Falta el nombre del huésped");
     const fila = { unidad_id: r.unidadId, tipo: r.tipo, estado: r.tipo === "bloqueo" ? "confirmada" : r.estado, llegada: r.llegada, salida: r.salida,
       personas: r.tipo === "bloqueo" ? null : Number(r.personas) || null, nombre: r.nombre.trim() || null, telefono: r.telefono.trim() || null, email: r.email.trim() || null,
-      nota: r.nota.trim() || null, total: Math.round(Number(r.total) || 0), abono: Math.round(Number(r.abono) || 0), pagado: Math.round(Number(r.pagado) || 0) };
+      nota: r.nota.trim() || null, total: Math.round(Number(r.total) || 0), abono: Math.round(Number(r.abono) || 0), pagado: Math.round(Number(r.pagado) || 0),
+      socio_id: socio ? socio.id : null, descuento_pct: socio ? Number(r.descuentoPct) || 0 : 0 };
     setGuardando(true);
     try {
       const res = nueva ? await q(sb.from("reservas").insert({ ...fila, empresa_id: st.empresa.id, origen: "admin" }).select().single())
@@ -4616,6 +4622,7 @@ function ReservaModal({ inicial, onClose }) {
           <Campo label="Correo"><input className="input" type="email" value={r.email || ""} onChange={e => set("email", e.target.value)} /></Campo>
           <Campo label={`Personas${cap ? ` (máx. ${cap})` : ""}`}><input className="input" type="number" min="1" value={r.personas || ""} onChange={e => set("personas", e.target.value)} /></Campo>
         </div>
+        {socio && <div style={{ marginTop: 8, fontSize: 12.5, color: C.success, fontWeight: 600 }}>🎁 Socio {socio.codigo} · {visitasSocio(st, socio, r.id)} estadía(s) anteriores · {dctoSocio ? `${dctoSocio}% de descuento${autoTotal ? " (aplicado al total)" : ""}` : "sin descuento todavía"}</div>}
         <div className="section-title row between"><span>Pago</span>
           <label className="switch" style={{ textTransform: "none", letterSpacing: 0, color: C.text, fontWeight: 500 }}><input type="checkbox" checked={autoTotal} onChange={e => setAutoTotal(e.target.checked)} />Calcular con la tarifa</label></div>
         <div className="form-grid">
@@ -4747,7 +4754,7 @@ function ReservasView() {
                 <td data-l="Cabaña">{nombreCabana(st, r.unidadId)}</td>
                 <td data-l="Fechas">{fmtDiaCorto(r.llegada)} → {fmtDiaCorto(r.salida)} <span className="muted">({r.noches} n.)</span></td>
                 <td data-l="Estado"><BadgeRes r={r} /></td>
-                <td className="num" data-l="Total">{r.tipo === "bloqueo" ? "—" : fmtCLP(r.total)}</td>
+                <td className="num" data-l="Total">{r.tipo === "bloqueo" ? "—" : fmtCLP(r.total)}{r.descuentoPct > 0 && <div style={{ fontSize: 11, color: C.success }}>socio −{r.descuentoPct}%</div>}</td>
                 <td className="num" data-l="Saldo" style={{ color: r.tipo === "reserva" && r.estado !== "cancelada" && r.total > r.pagado ? "#B91C1C" : null }}>{r.tipo === "bloqueo" || r.estado === "cancelada" ? "—" : r.total > r.pagado ? fmtCLP(r.total - r.pagado) : "Pagado"}</td>
                 <td onClick={e => e.stopPropagation()}>{r.tipo === "reserva" && <div className="row" style={{ flexWrap: "nowrap" }}>
                   {editable && r.estado === "pendiente" && <button className="btn btn-primary btn-sm" onClick={() => cambiarEstado(r, "confirmada", r.pagado < r.abono ? { pagado: r.abono } : {})} title="Confirmar y marcar el abono como pagado">Confirmar</button>}
@@ -4821,7 +4828,8 @@ function ResenasView() {
 function CabanasCard() {
   const { st, update, toast } = useApp();
   const cab = esCabanas(st);
-  const [w, setW] = useState(() => ({ checkIn: "15:00", checkOut: "12:00", abonoPct: 30, temporadas: [], pago: "", reglas: "", instagram: "", ...st.empresa.web }));
+  const [w, setW] = useState(() => ({ checkIn: "15:00", checkOut: "12:00", abonoPct: 30, temporadas: [], pago: "", reglas: "", instagram: "", ...st.empresa.web, fidelidad: fidelidadDe(st) }));
+  const setF = (k, v) => setW(x => ({ ...x, fidelidad: { ...x.fidelidad, [k]: v } }));
   const set = (k, v) => setW(x => ({ ...x, [k]: v }));
   const setT = (i, k, v) => set("temporadas", w.temporadas.map((t, j) => j === i ? { ...t, [k]: v } : t));
   const cambiarRubro = rubro => {
@@ -4833,7 +4841,9 @@ function CabanasCard() {
     const malas = w.temporadas.filter(t => !t.desde || !t.hasta || t.hasta < t.desde);
     if (malas.length) return toast("Revisa las temporadas: cada una necesita fecha de inicio y término");
     const abono = Math.max(0, Math.min(100, Number(w.abonoPct) || 0));
-    const propios = { checkIn: w.checkIn, checkOut: w.checkOut, abonoPct: abono, temporadas: w.temporadas, pago: w.pago, reglas: w.reglas, instagram: (w.instagram || "").replace(/^@/, "").trim() };
+    const pct = v => Math.max(0, Math.min(90, Math.round(Number(v) || 0)));
+    const propios = { checkIn: w.checkIn, checkOut: w.checkOut, abonoPct: abono, temporadas: w.temporadas, pago: w.pago, reglas: w.reglas, instagram: (w.instagram || "").replace(/^@/, "").trim(),
+      fidelidad: { activa: !!w.fidelidad.activa, pct2: pct(w.fidelidad.pct2), pct3: pct(w.fidelidad.pct3) } };
     update(s => { s.empresa = { ...s.empresa, web: { ...s.empresa.web, ...propios } }; }, "Actualizó la configuración de reservas");
     toast("Guardado");
   };
@@ -4868,8 +4878,111 @@ function CabanasCard() {
             <input className="input" type="date" style={{ width: 160 }} value={t.hasta || ""} onChange={e => setT(i, "hasta", e.target.value)} />
             <button className="icon-btn" title="Quitar" onClick={() => set("temporadas", w.temporadas.filter((_, j) => j !== i))}>✕</button>
           </div>))}
+        <div className="section-title row between"><span>Tarjeta de socio (fidelización)</span>
+          <label className="switch" style={{ textTransform: "none", letterSpacing: 0, color: C.text, fontWeight: 500 }}><input type="checkbox" checked={!!w.fidelidad.activa} onChange={e => setF("activa", e.target.checked)} />Activa</label></div>
+        <div className="muted" style={{ marginBottom: 8 }}>Los clientes crean su tarjeta en la página (nombre, WhatsApp, RUT y cumpleaños). El descuento se aplica solo al reservar con ese WhatsApp, según sus estadías ya hechas.</div>
+        <div className="form-grid">
+          <Campo label="Descuento 2ª estadía (%)"><input className="input" type="number" min="0" max="90" value={w.fidelidad.pct2} onChange={e => setF("pct2", e.target.value)} /></Campo>
+          <Campo label="Descuento 3ª y siguientes (%)"><input className="input" type="number" min="0" max="90" value={w.fidelidad.pct3} onChange={e => setF("pct3", e.target.value)} /></Campo>
+        </div>
         <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={guardar}>Guardar</button>
       </>}
+    </div>
+  );
+}
+
+// ─── TARJETA DE SOCIO (fidelización) ─────────────────────────────────────────
+// Misma regla que el servidor (privado.visitas_socio / descuento_socio)
+const telNorm = t => { const d = String(t || "").replace(/\D/g, ""); return d.length === 9 && d[0] === "9" ? "56" + d : d.length === 8 ? "569" + d : d; };
+const fidelidadDe = st => { const f = (st.empresa.web || {}).fidelidad || {}; return { activa: !!f.activa, pct2: f.pct2 ?? 10, pct3: f.pct3 ?? 20 }; };
+function visitasSocio(st, s, exceptoId) {
+  const hoyISO = toISO(new Date());
+  return (Number(s.visitasPrevias) || 0) + st.reservas.filter(r => r.id !== exceptoId && r.tipo === "reserva" && (r.socioId === s.id || telNorm(r.telefono) === s.telefono)
+    && (r.estado === "completada" || (r.estado === "confirmada" && r.salida <= hoyISO))).length;
+}
+function descuentoSocio(st, visitas) { const f = fidelidadDe(st); return !f.activa ? 0 : visitas >= 2 ? Number(f.pct3) : visitas === 1 ? Number(f.pct2) : 0; }
+const socioPorTel = (st, tel) => { const t = telNorm(tel); return t.length >= 8 ? (st.socios || []).find(s => s.telefono === t) : null; };
+
+function SocioModal({ inicial, onClose }) {
+  const { st, user, toast, recargar } = useApp();
+  const nuevo = !inicial.id;
+  const [s, setS] = useState({ nombre: "", telefono: "", rut: "", cumpleanos: "", visitasPrevias: 0, notas: "", ...inicial });
+  const set = (k, v) => setS(x => ({ ...x, [k]: v }));
+  const guardar = async () => {
+    if (s.nombre.trim().length < 3) return toast("Falta el nombre");
+    if (telNorm(s.telefono).length < 11) return toast("Revisa el WhatsApp (ej: +56 9 1234 5678)");
+    const fila = { nombre: s.nombre.trim(), telefono: s.telefono, rut: s.rut.trim() || null, cumpleanos: s.cumpleanos || null, visitas_previas: Math.max(0, Number(s.visitasPrevias) || 0), notas: s.notas.trim() || null };
+    try {
+      if (nuevo) await q(sb.from("socios").insert({ ...fila, empresa_id: st.empresa.id, origen: "admin" }));
+      else await q(sb.from("socios").update(fila).eq("id", s.id));
+      await q(sb.from("bitacora").insert({ empresa_id: st.empresa.id, user_id: user.id, usuario: user.nombre, accion: `${nuevo ? "Agregó" : "Modificó"} el socio ${fila.nombre}` }));
+      toast("Socio guardado"); recargar(); onClose();
+    } catch (e) { toast(/socios_telefono/.test(e.message || "") ? "Ese WhatsApp ya tiene tarjeta" : mensajeError(e)); }
+  };
+  const borrar = async () => {
+    if (!confirm(`¿Eliminar la tarjeta de ${s.nombre}? Sus reservas se conservan.`)) return;
+    try { await q(sb.from("socios").delete().eq("id", s.id)); toast("Tarjeta eliminada"); recargar(); onClose(); } catch (e) { toast(mensajeError(e)); }
+  };
+  const vis = nuevo ? Number(s.visitasPrevias) || 0 : visitasSocio(st, { ...s, telefono: telNorm(s.telefono) });
+  return (
+    <Modal titulo={nuevo ? "Nuevo socio" : `Tarjeta ${s.codigo} · ${s.nombre}`} onClose={onClose} ancho={620}
+      pie={<>{!nuevo && esAdminEmp(user) && !user.soloLectura && <button className="btn btn-danger" style={{ marginRight: "auto" }} onClick={borrar}>Eliminar</button>}
+        <button className="btn btn-ghost" onClick={onClose}>Cerrar</button>{!user.soloLectura && <button className="btn btn-primary" onClick={guardar}>Guardar</button>}</>}>
+      <div className="form-grid">
+        <Campo label="Nombre y apellido"><input className="input" value={s.nombre} onChange={e => set("nombre", e.target.value)} /></Campo>
+        <Campo label="WhatsApp"><input className="input" value={s.telefono} onChange={e => set("telefono", e.target.value)} placeholder="+56 9 1234 5678" /></Campo>
+        <Campo label="RUT"><input className="input" value={s.rut} onChange={e => set("rut", e.target.value)} /></Campo>
+        <Campo label="Cumpleaños"><input className="input" type="date" value={s.cumpleanos} onChange={e => set("cumpleanos", e.target.value)} /></Campo>
+        <Campo label="Estadías antes del sistema"><input className="input" type="number" min="0" value={s.visitasPrevias} onChange={e => set("visitasPrevias", e.target.value)} /></Campo>
+        <Campo label="Notas" span><textarea className="input" rows={2} value={s.notas} onChange={e => set("notas", e.target.value)} /></Campo>
+      </div>
+      <div className="card" style={{ marginTop: 12, padding: 12, background: C.bg }}>
+        <b>{vis} estadía{vis === 1 ? "" : "s"}</b> · próxima reserva: <b style={{ color: descuentoSocio(st, vis) ? C.success : null }}>{descuentoSocio(st, vis) ? `${descuentoSocio(st, vis)}% de descuento` : "sin descuento (cuenta como 1ª visita)"}</b>
+      </div>
+    </Modal>
+  );
+}
+
+function SociosView() {
+  const { st, user } = useApp();
+  const [buscar, setBuscar] = useState("");
+  const [modal, setModal] = useState(null);
+  const f = fidelidadDe(st);
+  const mes = new Date().getMonth();
+  const lista = (st.socios || []).map(s => { const v = visitasSocio(st, s); return { s, v, d: descuentoSocio(st, v) }; })
+    .filter(({ s }) => !buscar.trim() || [s.nombre, s.telefono, s.rut, s.codigo].join(" ").toLowerCase().includes(buscar.trim().toLowerCase()));
+  const cumpleMes = lista.filter(({ s }) => s.cumpleanos && parseISO(s.cumpleanos).getMonth() === mes);
+  const enlace = st.empresa.slug ? urlReservas(st.empresa.slug) + "#socios" : "";
+  return (
+    <div className="grid fade-up" style={{ gap: 14, gridTemplateColumns: "minmax(0, 1fr)" }}>
+      <div className="row between">
+        <div><div className="h1">Socios · tarjeta de fidelización</div><div className="muted">{f.activa ? `2ª estadía ${f.pct2}% · 3ª y siguientes ${f.pct3}% de descuento, automático al reservar con su WhatsApp` : "La tarjeta está desactivada: actívala en Configuración → Tipo de negocio"}</div></div>
+        <div className="row">
+          {enlace && <a className="btn btn-wa" href={`https://wa.me/?text=${encodeURIComponent(`Hazte socio de ${st.empresa.web.titulo || st.empresa.nombre} y obtén ${f.pct2}% de descuento en tu segunda estadía y ${f.pct3}% desde la tercera 🎁 ${enlace}`)}`} target="_blank" rel="noopener">Invitar por WhatsApp</a>}
+          {!user.soloLectura && <button className="btn btn-primary" onClick={() => setModal({})}>+ Nuevo socio</button>}
+        </div>
+      </div>
+      <div className="grid g4">
+        <Kpi label="Socios" valor={(st.socios || []).length} icono="🎁" />
+        <Kpi label={`Con ${f.pct2}% en su próxima`} valor={lista.filter(x => x.v === 1).length} icono="🥈" />
+        <Kpi label={`Con ${f.pct3}% en su próxima`} valor={lista.filter(x => x.v >= 2).length} icono="🥇" />
+        <Kpi label={`Cumpleaños en ${MESES[mes]}`} valor={cumpleMes.length} sub={cumpleMes.slice(0, 3).map(x => x.s.nombre.split(" ")[0]).join(", ")} icono="🎂" />
+      </div>
+      <input className="input" style={{ maxWidth: 300 }} placeholder="Buscar nombre, WhatsApp, RUT o código…" value={buscar} onChange={e => setBuscar(e.target.value)} />
+      {!lista.length ? <div className="card empty">{(st.socios || []).length ? "Nadie coincide con la búsqueda." : "Aún no hay socios. Tus clientes crean su tarjeta en la página de reservas (sección Socios), o agrégalos tú."}</div> : (
+        <div className="table-wrap"><table className="tabla-cards">
+          <thead><tr><th>Socio</th><th>WhatsApp</th><th>RUT</th><th>Cumpleaños</th><th className="num">Estadías</th><th>Próxima reserva</th><th></th></tr></thead>
+          <tbody>{lista.map(({ s, v, d }) => (
+            <tr key={s.id} className="click" onClick={() => setModal(s)}>
+              <td style={{ fontWeight: 600 }}>{s.nombre}<div className="muted mono">{s.codigo}{s.origen === "web" ? " · web" : ""}</div></td>
+              <td data-l="WhatsApp">+{s.telefono}</td>
+              <td data-l="RUT">{s.rut || "—"}</td>
+              <td data-l="Cumpleaños">{s.cumpleanos ? <>{fmtDiaCorto(s.cumpleanos)}{parseISO(s.cumpleanos).getMonth() === mes && " 🎂"}</> : "—"}</td>
+              <td className="num" data-l="Estadías">{v}</td>
+              <td data-l="Próxima">{d ? <span className="tag" style={{ background: "#F0FDF4", color: "#16A34A" }}>{d}% dcto</span> : <span className="muted">1ª visita</span>}</td>
+              <td onClick={e => e.stopPropagation()}><a className="btn btn-wa btn-sm" href={linkWA(s.telefono, `Hola ${s.nombre.split(" ")[0]}, ${d ? `tienes ${d}% de descuento en tu próxima estadía en ${st.empresa.web.titulo || st.empresa.nombre} 🎁 Reserva aquí: ${urlReservas(st.empresa.slug)}` : `gracias por hacerte socio de ${st.empresa.web.titulo || st.empresa.nombre}.`}`)} target="_blank" rel="noopener">WhatsApp</a></td>
+            </tr>))}</tbody></table></div>)}
+      {modal && <SocioModal inicial={modal} onClose={() => setModal(null)} />}
     </div>
   );
 }
@@ -4943,6 +5056,7 @@ const VISTAS = [
   { id: "panel", label: "Panel", icono: "📊", grupo: "General", rubro: "inmobiliaria" },
   { id: "reservas", label: "Reservas", icono: "📅", grupo: "General", rubro: "cabanas" },
   { id: "resenas", label: "Comentarios", icono: "⭐", grupo: "General", rubro: "cabanas" },
+  { id: "socios", label: "Socios", icono: "🎁", grupo: "General", rubro: "cabanas" },
   { id: "mapa", label: "Mapa", icono: "🗺️", grupo: "General" },
   { id: "propiedades", label: "Propiedades", icono: "🏢", grupo: "Gestión" },
   { id: "cobranza", label: "Cobranza", icono: "💵", grupo: "Gestión", rubro: "inmobiliaria" },
@@ -4955,7 +5069,7 @@ const VISTAS = [
   { id: "bitacora", label: "Bitácora", icono: "🧾", grupo: "Administración", soloAdmin: true },
   { id: "config", label: "Configuración", icono: "⚙️", grupo: "Administración", soloAdmin: true },
 ];
-const TABLAS_EN_VIVO = ["reservas", "resenas", "propiedades", "unidades", "contratos", "reajustes", "pagos", "abonos", "documentos", "interesados", "miembros", "propietarios", "liquidaciones"];
+const TABLAS_EN_VIVO = ["reservas", "resenas", "socios", "propiedades", "unidades", "contratos", "reajustes", "pagos", "abonos", "documentos", "interesados", "miembros", "propietarios", "liquidaciones"];
 
 function Cargando({ texto = "Cargando…", error, onReintentar }) {
   return (
@@ -5141,7 +5255,7 @@ function App() {
   const resenasPendientes = esCabanas(st) ? st.resenas.filter(r => !r.publicada).length : 0;
   const grupos = [...new Set(vistas.map(v => v.grupo))];
   const vistaOk = vistas.some(v => v.id === vista) ? vista : vistas[0].id;
-  const Vista = { panel: PanelView, mapa: MapaView, propiedades: PropiedadesView, cobranza: CobranzaView, disponibles: DisponiblesView, contratos: ContratosView, propietarios: PropietariosView, liquidaciones: LiquidacionesView, corredores: CorredoresView, comisiones: CorredoresView, bitacora: BitacoraView, config: ConfigView, reservas: ReservasView, resenas: ResenasView }[vistaOk];
+  const Vista = { panel: PanelView, mapa: MapaView, propiedades: PropiedadesView, cobranza: CobranzaView, disponibles: DisponiblesView, contratos: ContratosView, propietarios: PropietariosView, liquidaciones: LiquidacionesView, corredores: CorredoresView, comisiones: CorredoresView, bitacora: BitacoraView, config: ConfigView, reservas: ReservasView, resenas: ResenasView, socios: SociosView }[vistaOk];
   const sus = st.suscripcion;
   const bloqueada = sus && ["suspendida", "cancelada"].includes(sus.estado);
 
