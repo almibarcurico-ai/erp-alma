@@ -9,9 +9,8 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='85'>🏡</text></svg>"/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"/>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap"/>
+  <link rel="preconnect" href="https://xieoddpllbxtwqmhgkui.supabase.co" crossorigin/>
   <style>
     :root {
       --p: #1F2A44;            /* color de la empresa */
@@ -22,13 +21,13 @@
       --card: #FFFFFF;
       --text: #1B1D22;
       --dim: #5A5F69;
-      --muted: #8D919A;
+      --muted: #6B6F78;
       --border: #ECE6DC;
       --ok: #0A7A3E;
       --ok-bg: #EAF7EF;
       --no: #B42318;
       --no-bg: #FDECEA;
-      --wa: #1FAF54;
+      --wa: #128C3E;
       --sombra: 0 1px 2px rgba(20,20,30,.04), 0 8px 24px rgba(20,20,30,.07);
       --sombra-alta: 0 2px 4px rgba(20,20,30,.06), 0 18px 40px rgba(20,20,30,.14);
     }
@@ -58,7 +57,7 @@
     .marca img { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px rgba(255,255,255,.35); }
     .marca span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .menu { display: flex; gap: 22px; align-items: center; }
-    .menu a { color: rgba(255,255,255,.85); text-decoration: none; font-weight: 600; font-size: 14px; }
+    .menu a { color: rgba(255,255,255,.85); text-decoration: none; font-weight: 600; font-size: 14px; padding: 12px 2px; }
 
     /* Portada */
     .hero { position: relative; min-height: 600px; display: flex; align-items: flex-end; color: #fff; background: var(--p) center 42%/cover no-repeat; overflow: hidden; }
@@ -70,7 +69,7 @@
     .hero p { margin: 0 0 26px; font-size: 17px; color: rgba(255,255,255,.86); max-width: 640px; }
     .sellos { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 26px; }
     .sello { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); padding: 6px 12px; border-radius: 99px; font-size: 13px; font-weight: 600; display: inline-flex; gap: 6px; align-items: center; }
-    .campo label { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    .campo label { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 
     section.bloque { padding: 64px 0; }
     .titulo-sec { margin-bottom: 24px; }
@@ -115,7 +114,7 @@
     .escalon b { display: block; font-size: 26px; font-weight: 800; color: var(--p); }
     .escalon span { font-size: 13px; color: var(--dim); font-weight: 600; }
     .tabs-socio { display: inline-flex; background: #ECE6DC; border-radius: 12px; padding: 4px; gap: 2px; margin-bottom: 14px; }
-    .tabs-socio button { border: none; background: transparent; padding: 8px 14px; border-radius: 9px; font-weight: 700; font-size: 14px; color: var(--dim); cursor: pointer; }
+    .tabs-socio button { border: none; background: transparent; padding: 8px 14px; min-height: 44px; border-radius: 9px; font-weight: 700; font-size: 14px; color: var(--dim); cursor: pointer; }
     .tabs-socio button.on { background: #fff; color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
     .carnet { position: relative; border-radius: 22px; padding: 22px; color: #fff; background: linear-gradient(135deg, var(--p), #0B0F1A); box-shadow: var(--sombra-alta); overflow: hidden; aspect-ratio: 1.6; display: flex; flex-direction: column; justify-content: space-between; max-width: 460px; }
     .carnet::after { content: ""; position: absolute; right: -60px; top: -60px; width: 220px; height: 220px; border-radius: 50%; background: radial-gradient(circle, rgba(233,201,154,.45), transparent 70%); }
@@ -170,7 +169,7 @@
     /* Ficha */
     .overlay { position: fixed; inset: 0; background: rgba(10,12,20,.6); backdrop-filter: blur(4px); display: flex; justify-content: center; align-items: flex-start; overflow-y: auto; padding: 28px 16px; z-index: 1000; }
     .modal { background: var(--bg); border-radius: 26px; width: 100%; max-width: 1100px; overflow: hidden; position: relative; }
-    .cerrar { position: absolute; top: 14px; right: 14px; background: rgba(255,255,255,.96); border: none; width: 42px; height: 42px; border-radius: 50%; cursor: pointer; font-size: 18px; z-index: 5; box-shadow: var(--sombra); }
+    .cerrar { position: absolute; top: 14px; right: 14px; background: rgba(255,255,255,.96); border: none; width: 42px; height: 42px; border-radius: 50%; cursor: pointer; font-size: 18px; z-index: 5; box-shadow: var(--sombra); width: 44px; height: 44px; }
     /* Carrusel de fotos (ficha y visor): se desliza con el dedo, flechas, puntos y contador */
     .carrusel { position: relative; background: #111; }
     .carrusel .pista { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
@@ -189,7 +188,24 @@
     .miniaturas { display: flex; gap: 6px; padding: 8px; overflow-x: auto; background: #111; scrollbar-width: thin; }
     .miniaturas img { width: 74px; height: 52px; object-fit: cover; border-radius: 8px; opacity: .55; cursor: pointer; flex-shrink: 0; border: 2px solid transparent; }
     .miniaturas img.on { opacity: 1; border-color: #fff; }
-    .detalle { display: grid; grid-template-columns: 1.3fr 1fr; gap: 26px; padding: 26px; }
+    .detalle { display: grid; grid-template-columns: 1.3fr 1fr; grid-template-areas: "cab caja" "cal caja" "info caja"; grid-template-rows: auto auto 1fr; column-gap: 26px; padding: 26px; }
+    .d-cab { grid-area: cab; } .d-cal { grid-area: cal; } .d-info { grid-area: info; } .reserva-box { grid-area: caja; }
+    .barra-reserva { display: none; }
+    .modal.confirmada .carrusel, .modal.confirmada .miniaturas, .modal.confirmada .galeria { display: none !important; }
+    .pasos { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; text-align: left; width: 100%; max-width: 460px; }
+    .pasos li { display: flex; gap: 12px; align-items: flex-start; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; }
+    .pasos .n { width: 28px; height: 28px; border-radius: 50%; background: var(--p); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; flex-shrink: 0; }
+    .pasos .btn { margin-top: 8px; }
+    .error-campo { color: #8A1A1A; font-size: 13px; font-weight: 600; }
+    .campo input[aria-invalid=true] { border-color: #B42318; background: #FFF6F5; }
+    .privacidad { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+    .privacidad a, .privacidad button { color: inherit; text-decoration: underline; background: none; border: none; padding: 0; font: inherit; cursor: pointer; }
+    #aviso-privacidad { max-width: 760px; color: rgba(255,255,255,.8); font-size: 13.5px; line-height: 1.6; margin-top: 18px; }
+    #aviso-privacidad summary { cursor: pointer; color: #fff; font-weight: 700; padding: 10px 0; }
+    .pago-info { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .pago-info p { margin: 4px 0 0; color: var(--dim); white-space: pre-line; }
+    :focus-visible { outline: 3px solid #2F6FEB; outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; animation: none !important; } }
     .detalle h2 { margin: 0 0 6px; font-size: 32px; font-weight: 700; }
     .desc { color: var(--dim); line-height: 1.7; white-space: pre-line; }
     .comodidades { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
@@ -205,7 +221,9 @@
 
     /* Calendario */
     .cal-cab { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-    .cal-cab button { border: 1px solid var(--border); background: #fff; width: 38px; height: 38px; border-radius: 12px; cursor: pointer; font-size: 16px; }
+    .cal-cab button { border: 1px solid var(--border); background: #fff; width: 44px; height: 44px; border-radius: 12px; cursor: pointer; font-size: 20px; flex-shrink: 0; }
+    .cal-cab .guia { font-weight: 700; font-size: 14px; color: var(--dim); text-align: center; }
+    .cal-cab .guia small { display: block; font-weight: 600; color: var(--muted); font-size: 12.5px; }
     .cal-cab button:disabled { opacity: .35; cursor: default; }
     .meses { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
     .mes h4 { margin: 0 0 8px; text-align: center; font-size: 15px; text-transform: capitalize; }
@@ -245,15 +263,19 @@
     footer a { text-decoration: none; display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
     footer a:hover { color: #fff; }
     footer .legal { border-top: 1px solid rgba(255,255,255,.12); margin-top: 28px; padding-top: 18px; font-size: 12.5px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-    .wa-flotante { position: fixed; right: 16px; bottom: 16px; width: 58px; height: 58px; border-radius: 50%; background: var(--wa); display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 26px rgba(31,175,84,.45); z-index: 900; }
+    .wa-flotante { position: fixed; right: 16px; bottom: 16px; width: 58px; height: 58px; border-radius: 50%; background: var(--wa); display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 26px rgba(18,140,62,.4); z-index: 900; }
     .wa-flotante svg, .ico-wa { fill: #fff; }
     .wa-flotante svg { width: 30px; height: 30px; }
     .ico-wa { width: 18px; height: 18px; }
 
     @media (max-width: 900px) {
       .info { grid-template-columns: 1fr; }
-      .detalle { grid-template-columns: 1fr; padding: 18px; }
-      .reserva-box { position: static; }
+      .detalle { grid-template-columns: 1fr; grid-template-areas: "cab" "cal" "caja" "info"; grid-template-rows: none; padding: 18px 18px 96px; }
+      .reserva-box { position: static; margin-top: 18px; }
+      .barra-reserva { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1001; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--p); color: #fff; box-shadow: 0 -6px 20px rgba(0,0,0,.18); }
+      .barra-reserva b { font-size: 18px; display: block; line-height: 1.2; }
+      .barra-reserva span { font-size: 13px; opacity: .85; }
+      .barra-reserva .btn { background: var(--arena); color: var(--p); border-color: var(--arena); padding: 12px 20px; white-space: nowrap; }
       .galeria .diapo { height: 300px; }
       .flecha { width: 38px; height: 38px; font-size: 22px; }
       .miniaturas { display: none; }
@@ -288,7 +310,7 @@
 
   <main>
     <section class="bloque" id="cabanas"><div class="wrap">
-      <div class="titulo-sec"><div class="kicker">Nuestras cabañas</div><h2 class="serif">Elige tu cabaña</h2><p>Revisa las fotos, la disponibilidad y reserva en línea. Te confirmamos por WhatsApp.</p></div>
+      <div class="titulo-sec"><div class="kicker">Nuestras cabañas</div><h2 class="serif">Elige tu cabaña</h2><p id="sub-cabanas">Revisa las fotos, la disponibilidad y reserva en línea.</p></div>
       <div class="lista" id="lista"></div>
     </div></section>
 
@@ -306,20 +328,20 @@
         </div>
         <div class="panel" id="panel-socio">
           <div class="tabs-socio"><button type="button" class="on" data-t="crear">Crear mi tarjeta</button><button type="button" data-t="ver">Ya tengo tarjeta</button></div>
-          <form id="form-socio" style="display:flex;flex-direction:column;gap:10px">
+          <form id="form-socio" novalidate style="display:flex;flex-direction:column;gap:10px">
             <div class="campo"><label for="s-nombre">Nombre y apellido</label><input id="s-nombre" required maxlength="100" autocomplete="name"/></div>
             <div class="fila">
-              <div class="campo"><label for="s-tel">WhatsApp</label><input id="s-tel" required maxlength="30" inputmode="tel" autocomplete="tel" placeholder="+56 9…"/></div>
-              <div class="campo"><label for="s-rut">RUT</label><input id="s-rut" maxlength="12" placeholder="12.345.678-9"/></div>
+              <div class="campo"><label for="s-tel">WhatsApp</label><input id="s-tel" required maxlength="30" inputmode="tel" autocomplete="tel" placeholder="+56 9 1234 5678" aria-describedby="s-tel-error"/><div class="error-campo" id="s-tel-error" role="alert"></div></div>
+              <div class="campo"><label for="s-cumple">Cumpleaños (opcional)</label><input id="s-cumple" type="date" aria-describedby="s-cumple-ayuda"/><div class="privacidad" id="s-cumple-ayuda">Para saludarte con un regalo.</div></div>
             </div>
-            <div class="campo"><label for="s-cumple">Fecha de cumpleaños</label><input id="s-cumple" type="date"/></div>
             <input class="oculto" id="s-sitio" tabindex="-1" autocomplete="off" aria-hidden="true"/>
-            <div id="s-estado"></div>
+            <div id="s-estado" role="status" aria-live="polite"></div>
             <button class="btn btn-p" id="s-enviar">Crear mi tarjeta</button>
+            <div class="privacidad">Usamos tus datos solo para tu tarjeta de socio y tus reservas. <button type="button" class="ver-privacidad">Ver aviso de privacidad</button></div>
           </form>
           <form id="form-ver-socio" style="display:flex;flex-direction:column;gap:10px" hidden>
             <div class="campo"><label for="s-codigo">Código de tu tarjeta</label><input id="s-codigo" required maxlength="10" style="text-transform:uppercase;letter-spacing:.12em;font-weight:700" placeholder="Ej: 7C3F2E"/></div>
-            <div id="s-estado-ver"></div>
+            <div id="s-estado-ver" role="status" aria-live="polite"></div>
             <button class="btn btn-p" id="s-ver">Ver mi tarjeta</button>
           </form>
           <div id="carnet-raiz" hidden></div>
@@ -335,11 +357,13 @@
           <div class="horarios"><div class="horario"><span>Check-in</span><b id="check-in"></b></div><div class="horario"><span>Check-out</span><b id="check-out"></b></div></div>
           <div class="reglas" id="reglas"></div>
           <div id="temporadas" style="margin-top:12px"></div>
+          <div class="pago-info" id="pago-info"></div>
         </div>
         <div class="panel" id="panel-ubicacion">
           <h3>Ubicación</h3>
           <div id="mapa"></div>
           <div id="lugar" style="color:var(--dim);margin-bottom:12px"></div>
+          <div class="privacidad" style="margin:-6px 0 12px">Ubicación aproximada: la dirección exacta te la enviamos al confirmar.</div>
           <a class="btn btn-waze" id="como-llegar" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3a8 8 0 0 0-8 8c0 1.6.5 3.1 1.3 4.3L4 19l3.9-1.2A8 8 0 1 0 12 3Z"/><circle cx="9" cy="10.5" r=".9"/><circle cx="15" cy="10.5" r=".9"/><path d="M9 14c1.6 1.3 4.4 1.3 6 0"/></svg>Vamos con Waze</a>
         </div>
       </div>
@@ -350,14 +374,14 @@
       <div class="resumen-res" id="resumen-res"></div>
       <div class="resenas" id="lista-resenas"></div>
       <div class="panel" style="margin-top:22px;max-width:640px" id="panel-resena">
-        <h3>¿Ya te alojaste con nosotros?</h3>
+        <h3>Solo para huéspedes que ya se alojaron</h3>
         <form id="form-codigo" style="display:flex;flex-direction:column;gap:12px">
-          <div style="color:var(--dim)">Después de tu salida puedes calificar tu estadía. Ingresa el código de tu reserva (te lo enviamos al reservar).</div>
+          <div style="color:var(--dim)">Desde el día de tu salida puedes calificar tu estadía con el código de tu reserva (te lo dimos al reservar y te lo enviamos por WhatsApp).</div>
           <div class="fila">
             <div class="campo"><label for="r-codigo">Código de reserva</label><input id="r-codigo" maxlength="10" required autocomplete="off" style="text-transform:uppercase;letter-spacing:.12em;font-weight:700" placeholder="Ej: A1B2C3"/></div>
             <div class="campo" style="justify-content:flex-end"><button class="btn btn-p" id="r-validar">Calificar mi estadía</button></div>
           </div>
-          <div id="r-estado-codigo"></div>
+          <div id="r-estado-codigo" role="status" aria-live="polite"></div>
         </form>
         <form id="form-resena" style="display:flex;flex-direction:column;gap:12px" hidden>
           <div id="r-saludo" style="font-weight:600"></div>
@@ -365,7 +389,7 @@
           <div class="campo"><label for="r-nombre">Tu nombre</label><input id="r-nombre" maxlength="80" required autocomplete="given-name"/></div>
           <div class="campo"><label for="r-texto">Comentario</label><textarea id="r-texto" rows="3" maxlength="1500" required placeholder="¿Cómo fue tu estadía?"></textarea></div>
           <input class="oculto" id="r-sitio" tabindex="-1" autocomplete="off" aria-hidden="true"/>
-          <div id="r-estado"></div>
+          <div id="r-estado" role="status" aria-live="polite"></div>
           <button class="btn btn-p" id="r-enviar" style="align-self:flex-start">Enviar comentario</button>
         </form>
       </div>
@@ -377,6 +401,7 @@
       <div><div class="serif" style="color:#fff;font-size:22px;font-weight:700" id="pie-nombre"></div><p id="pie-desc" style="max-width:420px;margin:8px 0 0"></p></div>
       <div><h4>Contacto</h4><div id="pie-contacto"></div></div>
     </div>
+    <details id="aviso-privacidad"><summary>Aviso de privacidad</summary><div id="aviso-texto"></div></details>
     <div class="legal"><span id="pie-legal"></span><span>Reservas con Qipo Arriendos</span></div>
   </div></footer>
 
@@ -413,11 +438,19 @@ const aISO = d => d.toISOString().slice(0, 10);
 const sumar = (s, n) => { const d = aFecha(s); d.setUTCDate(d.getUTCDate() + n); return aISO(d); };
 const noches = (a, b) => Math.round((aFecha(b) - aFecha(a)) / 86400000);
 const fmtFecha = s => { const d = aFecha(s); return `${d.getUTCDate()} de ${MESES[d.getUTCMonth()]}`; };
+const fmtDia = s => { const d = aFecha(s); return `${d.getUTCDate()} ${MESES[d.getUTCMonth()].slice(0, 3)}`; };
 const fmtCorta = s => { const d = aFecha(s); return `${String(d.getUTCDate()).padStart(2, "0")}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${d.getUTCFullYear()}`; };
+// Teléfono válido: chileno (9 dígitos o +56) o internacional de 8 a 15 dígitos
+const telValido = t => { const d = String(t || "").replace(/\D/g, ""); return d.length >= 8 && d.length <= 15 && !/^(\d)\1+$/.test(d); };
+function marcarCampo(id, msg) {
+  const el = $(id), err = $(id + "-error");
+  if (el) el.setAttribute("aria-invalid", msg ? "true" : "false");
+  if (err) err.textContent = msg || "";
+  return !msg;
+}
 const slug = (location.pathname.match(/\/reservas\/([a-z0-9-]+)\/?$/i) || [])[1] || new URLSearchParams(location.search).get("e") || "";
 
 let E = null, cabanas = [], ocupado = [], resenas = [];
-const busqueda = { llegada: "", salida: "", personas: 0 };
 let estrellas = 0;
 const claveSocio = () => "socio-" + slug;
 const socioGuardado = () => { try { return localStorage.getItem(claveSocio()) || ""; } catch { return ""; } };
@@ -460,12 +493,16 @@ document.querySelector(".tabs-socio").addEventListener("click", e => {
 $("form-socio").onsubmit = async e => {
   e.preventDefault();
   if ($("s-sitio").value) return;
-  $("s-enviar").disabled = true; $("s-estado").innerHTML = "";
+  const okN = $("s-nombre").value.trim().length >= 3, okT = telValido($("s-tel").value);
+  $("s-nombre").setAttribute("aria-invalid", okN ? "false" : "true");
+  marcarCampo("s-tel", okT ? "" : "Escribe tu WhatsApp, por ejemplo +56 9 1234 5678.");
+  if (!okN || !okT) { $("s-estado").innerHTML = `<div class="msg error">${!okN ? "Escribe tu nombre y apellido." : "Revisa tu WhatsApp."}</div>`; (!okN ? $("s-nombre") : $("s-tel")).focus(); return; }
+  const btn = $("s-enviar"); btn.disabled = true; btn.textContent = "Creando…"; $("s-estado").innerHTML = "";
   try {
-    const t = await rpc("web_socio_registro", { p_slug: slug, p_nombre: $("s-nombre").value, p_telefono: $("s-tel").value, p_rut: $("s-rut").value, p_cumpleanos: $("s-cumple").value || null });
+    const t = await rpc("web_socio_registro", { p_slug: slug, p_nombre: $("s-nombre").value, p_telefono: $("s-tel").value, p_rut: "", p_cumpleanos: $("s-cumple").value || null });
     mostrarCarnet(t);
   } catch (err) { $("s-estado").innerHTML = `<div class="msg error">${esc(err.message)}</div>`; }
-  $("s-enviar").disabled = false;
+  btn.disabled = false; btn.textContent = "Crear mi tarjeta";
 };
 $("form-ver-socio").onsubmit = async e => {
   e.preventDefault();
@@ -529,17 +566,21 @@ function aplicarMarca() {
     `🕒 Check-in ${esc(E.checkIn)}`,
   ].filter(Boolean).map(t => `<span class="sello">${t}</span>`).join("");
   const wa = telWA(E.whatsapp);
+  $("sub-cabanas").textContent = `Revisa las fotos, la disponibilidad y reserva en línea. ${wa ? "Te confirmamos por WhatsApp." : "Te contactamos al teléfono que dejes."}`;
   if (wa) { $("wa-flotante").href = `https://wa.me/${wa}?text=${encodeURIComponent(`Hola, tengo una consulta sobre las cabañas (${location.origin}${location.pathname})`)}`; $("wa-flotante").hidden = false; }
   // Información
   $("check-in").textContent = E.checkIn; $("check-out").textContent = E.checkOut;
   $("reglas").textContent = E.reglas || "";
   const futuras = (E.temporadas || []).filter(t => t.hasta >= E.hoy);
   $("temporadas").innerHTML = futuras.length ? `<b>Temporada alta</b><div style="color:var(--dim)">${futuras.map(t => `${esc(t.nombre || "Temporada alta")}: ${fmtFecha(t.desde)} al ${fmtFecha(t.hasta)}`).join("<br>")}</div>` : "";
+  $("pago-info").innerHTML = `<b>Reserva y pago</b><p>${Number(E.abonoPct) ? `Para confirmar se paga un abono del ${esc(E.abonoPct)}% por transferencia. Te enviamos los datos al recibir tu solicitud.` : "Te enviamos los datos de pago al recibir tu solicitud."}</p>
+    ${E.cancelacion ? `<b style="display:block;margin-top:10px">Cancelaciones</b><p>${esc(E.cancelacion)}</p>` : ""}`;
+  $("aviso-texto").innerHTML = avisoPrivacidad();
   const c0 = cabanas.find(c => c.lat != null && c.lng != null);
   if (c0) {
     $("lugar").textContent = [c0.comuna, c0.ciudad].filter(Boolean).join(", ");
     $("como-llegar").href = `https://waze.com/ul?ll=${c0.lat},${c0.lng}&navigate=yes`;
-    if (window.L) { const m = L.map("mapa", { scrollWheelZoom: false }).setView([c0.lat, c0.lng], 13); L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap" }).addTo(m); L.circleMarker([c0.lat, c0.lng], { radius: 11, color: "#fff", weight: 3, fillColor: getComputedStyle(document.documentElement).getPropertyValue("--p").trim(), fillOpacity: 1 }).addTo(m); }
+    mapaDiferido(c0);
   } else $("panel-ubicacion").hidden = true;
   // Pie
   $("pie-nombre").textContent = E.titulo; $("pie-desc").textContent = E.descripcion || "";
@@ -552,25 +593,48 @@ function aplicarMarca() {
   $("pie").hidden = false;
 }
 
+// El mapa (Leaflet, ~150 KB) se carga recién cuando el visitante llega a la sección
+function mapaDiferido(c0) {
+  const dibujar = () => {
+    if (!window.L || $("mapa").dataset.listo) return;
+    $("mapa").dataset.listo = "1";
+    const color = getComputedStyle(document.documentElement).getPropertyValue("--p").trim();
+    const m = L.map("mapa", { scrollWheelZoom: false }).setView([c0.lat, c0.lng], 13);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap" }).addTo(m);
+    L.circle([c0.lat, c0.lng], { radius: 700, color, weight: 2, fillColor: color, fillOpacity: .18 }).addTo(m);
+  };
+  const cargar = () => {
+    if (document.querySelector("script[data-leaflet]")) return dibujar();
+    const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"; document.head.appendChild(css);
+    const js = document.createElement("script"); js.src = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"; js.dataset.leaflet = "1"; js.onload = dibujar; document.head.appendChild(js);
+  };
+  if (!("IntersectionObserver" in window)) return cargar();
+  const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); cargar(); } }, { rootMargin: "300px" });
+  io.observe($("mapa"));
+}
+
+function avisoPrivacidad() {
+  const contacto = [E.whatsapp && `WhatsApp ${esc(fmtTel(E.whatsapp))}`, E.email && esc(E.email), E.instagram && `Instagram @${esc(E.instagram.replace(/^@/, ""))}`].filter(Boolean).join(" · ") || "los datos de contacto de esta página";
+  return `<p><b>Responsable:</b> ${esc(E.nombre)}. <b>Encargado del tratamiento:</b> Qipo Arriendos, que aloja esta página y los datos.</p>
+    <p><b>Qué datos pedimos y para qué:</b> nombre, WhatsApp y, si quieres, correo, para gestionar tu reserva y contactarte; en la tarjeta de socio, nombre, WhatsApp y opcionalmente tu cumpleaños, para aplicar tus descuentos y saludarte. No vendemos ni compartimos tus datos con terceros.</p>
+    <p><b>Cuánto tiempo:</b> mientras tengas reservas o tarjeta vigentes, o hasta que pidas eliminarlos.</p>
+    <p><b>Tus derechos:</b> puedes pedir acceder, corregir, eliminar u oponerte al uso de tus datos (Ley 19.628 y Ley 21.719) escribiendo a ${contacto}.</p>`;
+}
+document.addEventListener("click", e => { if (e.target.closest(".ver-privacidad")) { const d = $("aviso-privacidad"); d.open = true; d.scrollIntoView({ behavior: "smooth", block: "center" }); } });
+
 let galeria = [];
 function pintarGaleria() {
   galeria = (E.galeria || []).map(g => ({ url: imgSegura(g && g.url), titulo: (g && g.titulo) || "" })).filter(g => g.url);
   $("galeria").hidden = $("nav-galeria").hidden = !galeria.length;
-  $("galeria-fotos").innerHTML = galeria.map((g, k) => `<figure data-k="${k}"><img src="${esc(g.url)}" alt="${esc(g.titulo)}" loading="lazy"/>${g.titulo ? `<figcaption>${esc(g.titulo)}</figcaption>` : ""}</figure>`).join("");
+  $("galeria-fotos").innerHTML = galeria.map((g, k) => `<figure data-k="${k}" tabindex="0" role="button" aria-label="Ver foto${g.titulo ? ": " + esc(g.titulo) : ""}"><img src="${esc(g.url)}" alt="${esc(g.titulo)}" loading="lazy"/>${g.titulo ? `<figcaption>${esc(g.titulo)}</figcaption>` : ""}</figure>`).join("");
 }
 
 function tarjetaHTML(c) {
   const f = fotosDe(c), a = aloj(c);
   const res = resenas.filter(r => r.unidad === c.id);
-  let etiqueta = "";
-  if (busqueda.llegada && busqueda.salida) {
-    const ok = libre(c, busqueda.llegada, busqueda.salida) && (!capacidad(c) || busqueda.personas <= capacidad(c)) && noches(busqueda.llegada, busqueda.salida) >= minNoches(c);
-    etiqueta = ok ? `<span class="etiqueta ok">Disponible para tus fechas</span>` : `<span class="etiqueta no">No disponible para tus fechas</span>`;
-  }
-  const precio = Number(a.precioNoche) ? (busqueda.llegada && busqueda.salida
-    ? `<b>${fmtCLP(cotizar(c, busqueda.llegada, busqueda.salida).total)}</b><span>${noches(busqueda.llegada, busqueda.salida)} noches</span>`
-    : `<b>${fmtCLP(a.precioNoche)}</b><span>por noche${Number(a.precioAlta) ? ` · alta ${fmtCLP(a.precioAlta)}` : ""}</span>`) : `<b style="font-size:17px">Consultar precio</b>`;
-  return `<article class="tarjeta" data-id="${esc(c.id)}" tabindex="0">
+  const etiqueta = "";
+  const precio = Number(a.precioNoche) ? `<b>${fmtCLP(a.precioNoche)}</b><span>por noche la cabaña${Number(a.precioAlta) ? ` · temporada alta ${fmtCLP(a.precioAlta)}` : ""}</span>` : `<b style="font-size:17px">Consultar precio</b>`;
+  return `<article class="tarjeta" data-id="${esc(c.id)}" tabindex="0" role="button" aria-label="Ver ${esc(c.nombre)}: fotos, disponibilidad y precio">
     <div class="portada">${f[0] ? `<img src="${esc(f[0])}" alt="${esc(c.nombre)}" loading="lazy"/>` : `<span class="vacia">🏡</span>`}${etiqueta}${f.length > 1 ? `<span class="nfotos">📷 ${f.length}</span>` : ""}</div>
     <div class="cuerpo"><h3 class="serif">${esc(c.nombre)}</h3>
       <div class="specs">${[capacidad(c) && `${SVG.personas}Hasta ${capacidad(c)}`, Number(c.dormitorios) && `${SVG.dorm}${c.dormitorios} dorm.`, Number(c.banos) && `${SVG.bano}${c.banos} baño${c.banos > 1 ? "s" : ""}`, minNoches(c) > 1 && `${SVG.luna}Mín. ${minNoches(c)} noches`].filter(Boolean).map(t => `<span>${t}</span>`).join("")}</div>
@@ -580,9 +644,7 @@ function tarjetaHTML(c) {
 }
 
 function pintarLista() {
-  const conFechas = busqueda.llegada && busqueda.salida;
-  let lista = [...cabanas];
-  if (conFechas) lista.sort((a, b) => (libre(b, busqueda.llegada, busqueda.salida) - libre(a, busqueda.llegada, busqueda.salida)));
+  const lista = cabanas;
   $("lista").innerHTML = lista.length ? lista.map(tarjetaHTML).join("") : `<div class="vacio">Pronto publicaremos nuestras cabañas.</div>`;
 }
 
@@ -615,10 +677,13 @@ function mesHTML(c, y, m) {
     const pasado = iso < E.hoy;
     const ocup = nocheOcupada(c, iso);
     // un día ocupado sirve como salida si las noches entre la llegada elegida y ese día están libres
-    const salidaOk = ocup && sel.llegada && !sel.salida && iso > sel.llegada && libre(c, sel.llegada, iso);
+    const eligiendoSalida = sel.llegada && !sel.salida && iso > sel.llegada;
+    const salidaOk = eligiendoSalida && noches(sel.llegada, iso) >= minNoches(c) && libre(c, sel.llegada, iso);
     const cls = ["dia", ocup && "ocupado", salidaOk && "salida-ok", !ocup && enTemporada(iso) && Number(aloj(c).precioAlta) > 0 && "alta", iso === E.hoy && "hoy",
       sel.llegada === iso && "ini", sel.salida === iso && "fin", sel.llegada && sel.salida && iso > sel.llegada && iso < sel.salida && "rango"].filter(Boolean).join(" ");
-    h += `<button type="button" class="${cls}" data-d="${iso}" ${pasado || (ocup && !salidaOk) ? "disabled" : ""}>${d}</button>`;
+    // eligiendo salida: solo se habilitan las salidas válidas (mínimo de noches y sin noches ocupadas entre medio)
+    const deshab = pasado || (eligiendoSalida ? !salidaOk : ocup);
+    h += `<button type="button" class="${cls}" data-d="${iso}" ${deshab ? "disabled" : ""} aria-label="${d} de ${MESES[m]}${ocup ? ", ocupado" : ""}${sel.llegada === iso ? ", llegada" : ""}${sel.salida === iso ? ", salida" : ""}">${d}</button>`;
   }
   return h + `</div></div>`;
 }
@@ -628,8 +693,13 @@ function pintarCalendario() {
   const sig = m === 11 ? [y + 1, 0] : [y, m + 1];
   const hoyF = aFecha(E.hoy);
   const enInicio = y === hoyF.getUTCFullYear() && m === hoyF.getUTCMonth();
+  const mn = minNoches(c);
+  const sinSalida = sel.llegada && !sel.salida && !hayLibres(c, sel.llegada, mn);
+  const guia = sel.llegada && !sel.salida
+    ? (sinSalida ? `Desde el ${fmtFecha(sel.llegada)} no hay ${mn} noches libres<small>Elige otra fecha de llegada</small>` : `Ahora elige la salida${mn > 1 ? `<small>Mínimo ${mn} noches</small>` : ""}`)
+    : `Elige la fecha de llegada${mn > 1 ? `<small>Mínimo ${mn} noches</small>` : ""}`;
   $("calendario").innerHTML = `<div class="cal-cab"><button type="button" id="cal-ant" ${enInicio ? "disabled" : ""} aria-label="Mes anterior">‹</button>
-      <div style="font-weight:700;font-size:14px;color:var(--dim)">${sel.llegada && !sel.salida ? "Ahora elige la fecha de salida" : "Elige la fecha de llegada"}</div>
+      <div class="guia" aria-live="polite">${guia}</div>
       <button type="button" id="cal-sig" aria-label="Mes siguiente">›</button></div>
     <div class="meses">${mesHTML(c, y, m)}${mesHTML(c, sig[0], sig[1])}</div>
     <div class="leyenda"><span><i style="background:repeating-linear-gradient(135deg,#F3EFE8,#F3EFE8 3px,#ECE6DC 3px,#ECE6DC 6px)"></i>Ocupado</span>${Number(aloj(c).precioAlta) > 0 && (E.temporadas || []).length ? `<span><i style="background:#D99A3E;border-radius:50%;width:7px;height:7px"></i>Temporada alta</span>` : ""}<span><i style="background:var(--p)"></i>Tu estadía</span></div>`;
@@ -639,12 +709,28 @@ function pintarCalendario() {
   pintarCotizacion();
 }
 
+// ¿Hay n noches libres seguidas desde la llegada?
+const hayLibres = (c, llegada, n) => libre(c, llegada, sumar(llegada, n));
+// Primer mes con alguna estadía posible (para no abrir en un mes ya pasado o lleno)
+function mesInicial(c) {
+  const n = minNoches(c);
+  for (let i = 0, d = E.hoy; i < 400; i++, d = sumar(d, 1)) if (hayLibres(c, d, n)) {
+    const f = aFecha(d), y = f.getUTCFullYear(), m = f.getUTCMonth();
+    const quedan = new Date(Date.UTC(y, m + 1, 0)).getUTCDate() - f.getUTCDate();
+    return quedan < 4 ? (m === 11 ? [y + 1, 0] : [y, m + 1]) : [y, m]; // fin de mes: mejor partir en el siguiente (se puede volver)
+  }
+  const h = aFecha(E.hoy); return [h.getUTCFullYear(), h.getUTCMonth()];
+}
+const enCelular = () => matchMedia("(max-width: 900px)").matches;
 function elegirDia(d) {
-  if (!sel.llegada || sel.salida || d <= sel.llegada) {
-    if (nocheOcupada(sel.c, d)) return;
-    sel.llegada = d; sel.salida = "";
-  } else if (libre(sel.c, sel.llegada, d)) sel.salida = d;
-  else { sel.llegada = d; sel.salida = ""; }
+  if (sel.llegada && !sel.salida && d > sel.llegada) {
+    sel.salida = d;
+    pintarCalendario();
+    if (enCelular()) setTimeout(() => $("cotizacion") && $("cotizacion").scrollIntoView({ behavior: "smooth", block: "center" }), 50);
+    return;
+  }
+  if (nocheOcupada(sel.c, d)) return;
+  sel.llegada = d; sel.salida = "";
   pintarCalendario();
 }
 
@@ -653,7 +739,7 @@ function pintarCotizacion() {
   const box = $("cotizacion");
   if (!sel.llegada || !sel.salida) {
     box.innerHTML = `<div style="color:var(--dim);font-size:14px">${sel.llegada ? `Llegada: <b>${fmtFecha(sel.llegada)}</b>. Elige la salida en el calendario.` : "Elige tus fechas en el calendario para ver el precio total."}</div>`;
-    $("form-reserva").hidden = true; return;
+    $("form-reserva").hidden = true; pintarBarra(); return;
   }
   const q = cotizar(c, sel.llegada, sel.salida);
   const dcto = Number(sel.dcto) || 0, totalFinal = Math.round(q.total * (100 - dcto) / 100), abonoFinal = Math.round(totalFinal * (Number(E.abonoPct) || 0) / 100);
@@ -666,10 +752,18 @@ function pintarCotizacion() {
       ${dcto ? `<div class="dcto-socio" style="font-weight:700"><span>🎁 Descuento socio (${dcto}%)</span><span>−${fmtCLP(q.total - totalFinal)}</span></div>` : ""}
       <div class="total"><span>Total (${q.noches} noche${q.noches > 1 ? "s" : ""})</span><span>${fmtCLP(totalFinal)}</span></div>
       ${Number(E.abonoPct) ? `<div style="color:var(--dim)"><span>Abono para confirmar (${E.abonoPct}%)</span><span>${fmtCLP(abonoFinal)}</span></div>` : ""}
-      ${E.fidelidad && !dcto ? `<div style="color:var(--muted);font-size:12.5px">¿Eres socio? Escribe el WhatsApp de tu tarjeta y verás tu descuento.</div>` : ""}
     </div>${error ? `<div class="msg error">${error}</div>` : ""}`;
   $("limpiar-fechas").onclick = () => { sel.llegada = sel.salida = ""; pintarCalendario(); };
   $("form-reserva").hidden = !!error;
+  pintarBarra(error ? null : { total: totalFinal, noches: q.noches });
+}
+// Barra inferior fija (solo celular): precio o total y el botón que lleva al paso siguiente
+function pintarBarra(q) {
+  const b = $("barra-reserva"); if (!b || !sel) return;
+  const a = aloj(sel.c);
+  b.innerHTML = q
+    ? `<div><b>${fmtCLP(q.total)}</b><span>${q.noches} noche${q.noches > 1 ? "s" : ""} · ${fmtDia(sel.llegada)} → ${fmtDia(sel.salida)}</span></div><button type="button" class="btn" data-ir="form">Reservar</button>`
+    : `<div><b>${Number(a.precioNoche) ? fmtCLP(a.precioNoche) : "Consultar"}</b><span>${Number(a.precioNoche) ? "por noche la cabaña" : "precio"}</span></div><button type="button" class="btn" data-ir="cal">${sel.llegada ? "Elegir salida" : "Elegir fechas"}</button>`;
 }
 
 // Carrusel: pista con scroll-snap (el dedo la desliza solo) + flechas, puntos, contador y miniaturas
@@ -728,56 +822,69 @@ function galeriaHTML(c, f) {
   return carruselHTML(f, { clase: "galeria", alt: c.nombre, miniaturas: true });
 }
 
-function abrir(id) {
+// La ficha y el visor se agregan al historial: el botón Atrás del celular los cierra en vez de salir del sitio
+let focoPrevio = null;
+function abrir(id, desdeHistorial) {
   const c = cabanas.find(x => x.id === id);
   if (!c) return;
-  if (location.hash !== "#c=" + id) history.replaceState(null, "", location.pathname + location.search + "#c=" + id);
+  if (!desdeHistorial && location.hash !== "#c=" + id) history.pushState({ ficha: id }, "", location.pathname + location.search + "#c=" + id);
+  focoPrevio = document.activeElement;
   const f = fotosDe(c), a = aloj(c), cap = capacidad(c);
-  const hoyF = aFecha(E.hoy);
-  const llegada = busqueda.llegada && busqueda.salida && libre(c, busqueda.llegada, busqueda.salida) ? busqueda.llegada : "";
-  const base = llegada ? aFecha(llegada) : hoyF;
-  sel = { c, llegada, salida: llegada ? busqueda.salida : "", mes: [base.getUTCFullYear(), base.getUTCMonth()] };
-  const personas = Math.min(busqueda.personas || 2, cap || 50);
+  sel = { c, llegada: "", salida: "", mes: mesInicial(c) };
+  const personas = Math.min(2, cap || 50);
   const wa = telWA(E.whatsapp);
   const res = resenas.filter(r => r.unidad === c.id);
-  $("modal-raiz").innerHTML = `<div class="overlay" id="overlay"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(c.nombre)}">
+  $("modal-raiz").innerHTML = `<div class="overlay" id="overlay"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="ficha-titulo">
     <button class="cerrar" id="cerrar" aria-label="Cerrar">✕</button>
     ${galeriaHTML(c, f)}
     <div class="detalle" id="detalle">
-      <div>
-        <div class="kicker">${esc(E.titulo)}</div>
-        <h2 class="serif">${esc(c.nombre)}</h2>
+      <div class="d-cab">
+        <h2 class="serif" id="ficha-titulo">${esc(c.nombre)}</h2>
         <div class="specs" style="margin:8px 0 4px">${[cap && `${SVG.personas}Hasta ${cap} personas`, Number(c.dormitorios) && `${SVG.dorm}${c.dormitorios} dormitorio${c.dormitorios > 1 ? "s" : ""}`, Number(c.banos) && `${SVG.bano}${c.banos} baño${c.banos > 1 ? "s" : ""}`, minNoches(c) > 1 && `${SVG.luna}Mínimo ${minNoches(c)} noches`].filter(Boolean).map(t => `<span>${t}</span>`).join("")}</div>
         ${res.length ? `<div style="font-weight:600;margin-bottom:6px"><span class="estrellas">${pintaEstrellas(promedio(res))}</span> ${promedio(res).toFixed(1)} · ${res.length} comentario${res.length === 1 ? "" : "s"}</div>` : ""}
-        ${(a.comodidades || []).length ? `<div class="comodidades">${a.comodidades.map(x => `<span class="comodidad">✓ ${esc(x)}</span>`).join("")}</div>` : ""}
-        ${c.descripcion ? `<h3>Descripción</h3><div class="desc">${esc(c.descripcion)}</div>` : ""}
+      </div>
+      <div class="d-cal">
         <h3>Disponibilidad</h3>
         <div id="calendario"></div>
+      </div>
+      <div class="d-info">
+        ${(a.comodidades || []).length ? `<h3>Incluye</h3><div class="comodidades">${a.comodidades.map(x => `<span class="comodidad">✓ ${esc(x)}</span>`).join("")}</div>` : ""}
+        ${c.descripcion ? `<h3>Descripción</h3><div class="desc">${esc(c.descripcion)}</div>` : ""}
       </div>
       <aside class="reserva-box">
         <div class="tarifa">${Number(a.precioNoche) ? `<b>${fmtCLP(a.precioNoche)}</b> <span>/ noche</span>` : `<b style="font-size:20px">Consultar precio</b>`}</div>
         ${Number(a.precioAlta) && (E.temporadas || []).some(t => t.hasta >= E.hoy) ? `<div class="tarifa-alta">Temporada alta: ${fmtCLP(a.precioAlta)} / noche</div>` : ""}
         <div id="cotizacion"></div>
-        <form id="form-reserva" style="display:flex;flex-direction:column;gap:10px" hidden>
+        <form id="form-reserva" novalidate style="display:flex;flex-direction:column;gap:10px" hidden>
           <div class="fila">
             <div class="campo"><label for="f-personas">Personas</label><select id="f-personas">${Array.from({ length: cap || 12 }, (_, i) => `<option ${i + 1 === personas ? "selected" : ""}>${i + 1}</option>`).join("")}</select></div>
-            <div class="campo"><label for="f-tel">WhatsApp</label><input id="f-tel" required maxlength="30" inputmode="tel" autocomplete="tel" placeholder="+56 9…"/></div>
+            <div class="campo"><label for="f-tel">WhatsApp</label><input id="f-tel" required maxlength="30" inputmode="tel" autocomplete="tel" placeholder="+56 9 1234 5678" aria-describedby="f-tel-error"/><div class="error-campo" id="f-tel-error" role="alert"></div></div>
           </div>
-          <div class="campo"><label for="f-nombre">Nombre y apellido</label><input id="f-nombre" required maxlength="100" autocomplete="name"/></div>
-          <div class="campo"><label for="f-email">Correo (opcional)</label><input id="f-email" type="email" maxlength="120" autocomplete="email"/></div>
+          ${E.fidelidad ? `<div class="privacidad" style="margin-top:-4px">🎁 ¿Eres socio? Usa el WhatsApp de tu tarjeta y el descuento se aplica solo.</div>` : ""}
+          <div class="campo"><label for="f-nombre">Nombre y apellido</label><input id="f-nombre" required maxlength="100" autocomplete="name" aria-describedby="f-nombre-error"/><div class="error-campo" id="f-nombre-error" role="alert"></div></div>
+          <div class="campo"><label for="f-email">Correo (opcional)</label><input id="f-email" type="email" maxlength="120" autocomplete="email" aria-describedby="f-email-error"/><div class="error-campo" id="f-email-error" role="alert"></div></div>
           <div class="campo"><label for="f-msg">Comentario (opcional)</label><textarea id="f-msg" rows="2" maxlength="1000" placeholder="Hora de llegada, mascotas, consultas…"></textarea></div>
           <input class="oculto" id="f-sitio" tabindex="-1" autocomplete="off" aria-hidden="true"/>
-          <div id="f-estado"></div>
+          <div id="f-estado" role="status" aria-live="polite"></div>
           <button class="btn btn-p btn-bloque" id="f-enviar">Solicitar reserva</button>
-          <div style="font-size:12.5px;color:var(--muted);text-align:center">No se cobra nada ahora. La reserva queda confirmada cuando te contactemos y recibamos el abono.</div>
+          <div class="privacidad" style="text-align:center">No se cobra nada ahora. La reserva queda confirmada al recibir el abono.${E.cancelacion ? ` <a href="#info" class="cerrar-y-ir">Ver condiciones de cancelación</a>.` : ""}</div>
+          <div class="privacidad" style="text-align:center">Usamos tus datos solo para gestionar tu reserva. <button type="button" class="ver-privacidad">Aviso de privacidad</button></div>
         </form>
-        ${wa ? `<a class="btn btn-wa btn-bloque" target="_blank" rel="noopener" id="wa-ficha">${SVG.wa}Consultar por WhatsApp</a>` : ""}
+        ${wa ? `<a class="btn btn-wa btn-bloque" target="_blank" rel="noopener" id="wa-ficha">${SVG.wa}Consultar por WhatsApp</a>`
+          : E.instagram ? `<a class="btn btn-bloque" target="_blank" rel="noopener" href="https://instagram.com/${encodeURIComponent(E.instagram.replace(/^@/, ""))}">${SVG.ig}Consultar por Instagram</a>`
+          : E.email ? `<a class="btn btn-bloque" href="mailto:${esc(E.email)}">${SVG.mail}${esc(E.email)}</a>` : ""}
         <button class="btn btn-bloque" id="copiar">🔗 Copiar enlace de esta cabaña</button>
       </aside>
     </div>
-  </div></div>`;
+  </div></div><div class="barra-reserva" id="barra-reserva"></div>`;
   document.body.style.overflow = "hidden";
   pintarCalendario();
+  $("cerrar").focus();
+  $("barra-reserva").onclick = e => {
+    const b = e.target.closest("[data-ir]"); if (!b) return;
+    if (b.dataset.ir === "form") { $("form-reserva").scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(() => $("f-tel").focus({ preventScroll: true }), 400); }
+    else $("calendario").scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   if (f.length) activarCarrusel($("overlay").querySelector(".modal"), { alTocar: k => verFoto(f, k) });
   if ($("wa-ficha")) $("wa-ficha").onclick = () => {
     const txt = `Hola, tengo una consulta sobre "${c.nombre}"${sel.llegada && sel.salida ? ` del ${fmtFecha(sel.llegada)} al ${fmtFecha(sel.salida)}` : ""}. ${location.origin}${location.pathname}#c=${c.id}`;
@@ -786,6 +893,7 @@ function abrir(id) {
   $("cerrar").onclick = cerrar;
   $("overlay").onclick = e => {
     if (e.target.id === "overlay") return cerrar();
+    const ir = e.target.closest(".cerrar-y-ir"); if (ir) { e.preventDefault(); cerrar(); setTimeout(() => $("info").scrollIntoView({ behavior: "smooth" }), 80); }
   };
   $("copiar").onclick = () => navigator.clipboard.writeText(`${location.origin}${location.pathname}#c=${c.id}`).then(() => { $("copiar").textContent = "✓ Enlace copiado"; });
   // descuento de socio según el WhatsApp ingresado
@@ -804,7 +912,14 @@ function abrir(id) {
     e.preventDefault();
     if ($("f-sitio").value) return;
     const estado = $("f-estado");
-    $("f-enviar").disabled = true; estado.innerHTML = "";
+    const correo = $("f-email").value.trim();
+    const errores = [
+      ["f-tel", telValido($("f-tel").value) ? "" : "Escribe tu WhatsApp, por ejemplo +56 9 1234 5678."],
+      ["f-nombre", $("f-nombre").value.trim().length >= 3 ? "" : "Escribe tu nombre y apellido."],
+      ["f-email", !correo || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo) ? "" : "Revisa el correo o déjalo en blanco."],
+    ].filter(([id, msg]) => !marcarCampo(id, msg));
+    if (errores.length) { estado.innerHTML = `<div class="msg error">Revisa los datos marcados.</div>`; $(errores[0][0]).focus(); return; }
+    const btn = $("f-enviar"); btn.disabled = true; btn.textContent = "Enviando…"; estado.innerHTML = "";
     try {
       const r = await rpc("web_reservar", { p_slug: slug, p_unidad: c.id, p_llegada: sel.llegada, p_salida: sel.salida, p_personas: Number($("f-personas").value),
         p_nombre: $("f-nombre").value, p_telefono: $("f-tel").value, p_email: $("f-email").value, p_mensaje: $("f-msg").value });
@@ -813,20 +928,30 @@ function abrir(id) {
       pintarLista();
     } catch (err) {
       estado.innerHTML = `<div class="msg error">${esc(err.message)}</div>`;
-      $("f-enviar").disabled = false;
+      btn.disabled = false; btn.textContent = "Solicitar reserva";
       if (/ocupadas/.test(err.message)) cargar(true).then(() => { if (sel) pintarCalendario(); });
     }
   };
 }
 
+
 function confirmacion(c, r, nombre, personas) {
   const wa = telWA(E.whatsapp);
   const txt = `Hola, soy ${nombre}. Acabo de solicitar la reserva ${r.codigo}: "${c.nombre}" del ${fmtCorta(sel.llegada)} al ${fmtCorta(sel.salida)} (${r.noches} noches, ${personas} personas). Total ${fmtCLP(r.total)}${r.abono ? `, abono ${fmtCLP(r.abono)}` : ""}. ¿Me envían los datos para transferir?`;
+  const contactoAlt = E.instagram ? `por Instagram <a href="https://instagram.com/${encodeURIComponent(E.instagram.replace(/^@/, ""))}" target="_blank" rel="noopener">@${esc(E.instagram.replace(/^@/, ""))}</a>` : E.email ? `a <a href="mailto:${esc(E.email)}">${esc(E.email)}</a>` : "";
+  $("overlay").querySelector(".modal").classList.add("confirmada");
+  $("barra-reserva").hidden = true;
   $("detalle").innerHTML = `<div class="confirmacion" style="grid-column:1/-1">
-    <div class="check">✓</div>
-    <h2 class="serif" style="margin:0">¡Solicitud recibida, ${esc(nombre.split(" ")[0])}!</h2>
-    <div style="color:var(--dim);max-width:520px">Guardamos estas fechas para ti. Tu reserva queda <b>confirmada al recibir el abono</b>. Guarda tu código:</div>
+    <div class="check" aria-hidden="true">✓</div>
+    <h2 class="serif" style="margin:0" tabindex="-1" id="conf-titulo">¡Solicitud recibida, ${esc(nombre.split(" ")[0])}!</h2>
+    <div style="color:var(--dim);max-width:520px">Guardamos estas fechas para ti. Tu código de reserva es:</div>
     <div class="codigo">${esc(r.codigo)}</div>
+    <ol class="pasos">
+      <li><span class="n">1</span><div>${wa ? `<b>Envíanos tu solicitud por WhatsApp</b><br><a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(txt)}">${SVG.wa}Enviar mi reserva por WhatsApp</a>`
+        : `<b>Te contactaremos</b> al WhatsApp que dejaste.${contactoAlt ? ` También puedes escribirnos ${contactoAlt}.` : ""}`}</div></li>
+      <li><span class="n">2</span><div><b>Te enviamos los datos de transferencia</b>${r.pago ? `<div style="color:var(--dim);white-space:pre-line;margin-top:4px">${esc(r.pago)}</div>` : ""}</div></li>
+      <li><span class="n">3</span><div><b>Transfiere el abono${r.abono ? ` de ${fmtCLP(r.abono)}` : ""}</b> y tu reserva queda confirmada.</div></li>
+    </ol>
     <div class="tabla-res">
       <div><span>Cabaña</span><b>${esc(c.nombre)}</b></div>
       <div><span>Llegada</span><b>${fmtFecha(sel.llegada)} · desde ${esc(E.checkIn)}</b></div>
@@ -836,38 +961,74 @@ function confirmacion(c, r, nombre, personas) {
       <div><span>Total</span><b>${fmtCLP(r.total)}</b></div>
       ${r.abono ? `<div><span>Abono para confirmar</span><b>${fmtCLP(r.abono)}</b></div>` : ""}
     </div>
-    ${r.pago ? `<div class="panel" style="max-width:520px;text-align:left;white-space:pre-line;box-shadow:none;border:1px solid var(--border)"><b>Cómo pagar el abono</b>\n${esc(r.pago)}</div>` : ""}
-    ${wa ? `<a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(txt)}">${SVG.wa}Enviar mi reserva por WhatsApp</a>` : ""}
+    ${E.cancelacion ? `<div class="privacidad" style="max-width:460px;text-align:left"><b>Cancelaciones:</b> ${esc(E.cancelacion)}</div>` : ""}
     <button class="btn" id="cerrar2">Volver a las cabañas</button>
   </div>`;
   $("cerrar2").onclick = cerrar;
   $("overlay").scrollTop = 0;
+  $("conf-titulo").focus({ preventScroll: true });
 }
 
 function cerrar() {
-  $("modal-raiz").innerHTML = ""; document.body.style.overflow = ""; sel = null;
+  if (history.state && history.state.ficha) return history.back(); // popstate cierra la ficha
+  cerrarFicha();
   history.replaceState(null, "", location.pathname + location.search);
 }
+function cerrarFicha() {
+  if (!$("modal-raiz").innerHTML) return;
+  $("modal-raiz").innerHTML = ""; document.body.style.overflow = ""; sel = null;
+  if (focoPrevio && document.contains(focoPrevio)) focoPrevio.focus({ preventScroll: true });
+}
 
-let visorCtl = null;
+let visorCtl = null, focoVisor = null;
 function verFoto(fotos, k, titulos = []) {
+  focoVisor = document.activeElement;
+  history.pushState({ ...(history.state || {}), visor: 1 }, "", location.href);
   $("visor-raiz").innerHTML = carruselHTML(fotos, { clase: "visor", titulos, cerrar: true });
   const v = $("visor-raiz");
+  const caja = v.querySelector(".visor");
+  caja.setAttribute("role", "dialog"); caja.setAttribute("aria-modal", "true"); caja.setAttribute("aria-label", "Fotos");
+  caja.querySelector(".x").focus();
   visorCtl = activarCarrusel(v, { inicio: k, titulos });
   v.querySelector(".visor").addEventListener("click", e => {
     if (e.target.closest("[data-accion=cerrar]") || (!e.target.closest("img") && !e.target.closest(".flecha"))) cerrarVisor();
   });
 }
-function cerrarVisor() { $("visor-raiz").innerHTML = ""; visorCtl = null; }
+function cerrarVisor() { if (history.state && history.state.visor) return history.back(); cerrarVisorDOM(); }
+function cerrarVisorDOM() {
+  if (!$("visor-raiz").innerHTML) return;
+  $("visor-raiz").innerHTML = ""; visorCtl = null;
+  if (focoVisor && document.contains(focoVisor)) focoVisor.focus({ preventScroll: true });
+}
+window.addEventListener("popstate", () => {
+  const st = history.state || {};
+  if (!st.visor) cerrarVisorDOM();
+  const m = location.hash.match(/^#c=([0-9a-f-]{36})$/);
+  if (!m) cerrarFicha();
+  else if (!$("modal-raiz").innerHTML && E) abrir(m[1], true);
+});
+// El Tab no sale de la ficha ni del visor mientras están abiertos
+function atraparFoco(e) {
+  const caja = $("visor-raiz").querySelector(".visor") || ($("modal-raiz").innerHTML && $("modal-raiz").querySelector(".modal"));
+  if (!caja) return;
+  const f = [...caja.querySelectorAll('a[href], button:not([disabled]), input:not([type=hidden]):not(.oculto), select, textarea, [tabindex="0"]')].filter(x => x.offsetParent !== null);
+  if (!f.length) return;
+  const i = f.indexOf(document.activeElement);
+  if (e.shiftKey && (i <= 0)) { e.preventDefault(); f[f.length - 1].focus(); }
+  else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
+}
 
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") { if ($("visor-raiz").innerHTML) cerrarVisor(); else if ($("modal-raiz").innerHTML) cerrar(); }
+  if (e.key === "Tab") atraparFoco(e);
   if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && visorCtl) visorCtl.ir(visorCtl.actual() + (e.key === "ArrowRight" ? 1 : -1));
 });
 
-$("galeria-fotos").addEventListener("click", e => { const f = e.target.closest("figure"); if (f) verFoto(galeria.map(g => g.url), Number(f.dataset.k), galeria.map(g => g.titulo)); });
+const verDeGaleria = f => verFoto(galeria.map(g => g.url), Number(f.dataset.k), galeria.map(g => g.titulo));
+$("galeria-fotos").addEventListener("click", e => { const f = e.target.closest("figure"); if (f) verDeGaleria(f); });
+$("galeria-fotos").addEventListener("keydown", e => { const f = e.target.closest("figure"); if (f && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); verDeGaleria(f); } });
 $("lista").addEventListener("click", e => { const t = e.target.closest(".tarjeta"); if (t) abrir(t.dataset.id); });
-$("lista").addEventListener("keydown", e => { const t = e.target.closest(".tarjeta"); if (t && e.key === "Enter") abrir(t.dataset.id); });
+$("lista").addEventListener("keydown", e => { const t = e.target.closest(".tarjeta"); if (t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); abrir(t.dataset.id); } });
 $("r-estrellas").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { estrellas = Number(b.dataset.n); pintarResenas(); } });
 // Paso 1: el código de una estadía terminada habilita el formulario
 async function validarCodigo(codigo) {
@@ -897,7 +1058,10 @@ $("form-resena").onsubmit = async e => {
 };
 
 async function cargar(silencioso) {
-  const d = await rpc("web_cabanas", { p_slug: slug });
+  // la primera vez usa los datos que ya vienen en la página (los pone el servidor); después consulta la base
+  const incluidos = !silencioso && window.__DATOS__;
+  window.__DATOS__ = null;
+  const d = incluidos || await rpc("web_cabanas", { p_slug: slug });
   if (!d) throw new Error("no-existe");
   E = d.empresa; cabanas = d.cabanas || []; ocupado = d.ocupado || []; resenas = d.resenas || [];
   if (!silencioso) { aplicarMarca(); pintarGaleria(); pintarSocios(); }
@@ -907,15 +1071,20 @@ async function cargar(silencioso) {
 (async () => {
   if (!slug) { $("titulo").textContent = "Página no encontrada"; return; }
   try {
+    const habiaIncluidos = !!window.__DATOS__;
     await cargar();
+    // los datos incluidos pueden tener unos minutos: se refresca la disponibilidad en segundo plano
+    if (habiaIncluidos) cargar(true).then(() => { if (sel && $("calendario")) pintarCalendario(); }).catch(() => {});
     const m = location.hash.match(/^#c=([0-9a-f-]{36})$/);
-    if (m) abrir(m[1]);
+    if (m) abrir(m[1], true);
     // enlace del mensaje "pedir comentario": ?resena=CODIGO abre el formulario con el código
     const cod = new URLSearchParams(location.search).get("resena");
     if (cod) { $("r-codigo").value = cod.toUpperCase(); $("resenas").scrollIntoView(); validarCodigo(cod); }
   } catch (e) {
     $("titulo").textContent = e.message === "no-existe" ? "Página no disponible" : "No se pudo cargar";
     $("descripcion").textContent = e.message === "no-existe" ? "Esta página de reservas no existe o no está publicada." : "Revisa tu conexión e intenta de nuevo.";
+    document.querySelector("main").hidden = true;
+    if (e.message !== "no-existe") $("sellos").innerHTML = `<button class="btn btn-vidrio" onclick="location.reload()">Reintentar</button>`;
   }
 })();
 </script>

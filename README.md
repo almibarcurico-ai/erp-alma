@@ -23,6 +23,7 @@ Una empresa con **tipo de negocio “Cabañas / arriendo por noche”** (Configu
 - **Reservas**: calendario por cabaña, reservas por confirmar (las de la web), próximas e historial; confirmar, registrar abono o pago, cancelar, bloquear fechas y mensajes de WhatsApp listos (datos de pago, confirmación, recordatorio de llegada, pedir comentario).
 - **Galería de fotos** (Configuración → Galería de fotos): fotos con título de las cabañas y del entorno, en una sección de la página con visor.
 - **Tarjeta de socio** (fidelización): el cliente la crea en la página con nombre, WhatsApp, RUT y cumpleaños; al reservar con ese WhatsApp recibe el descuento automático (2ª estadía 10%, 3ª y siguientes 20%, configurable). Vista **Socios** en el panel, con cumpleaños del mes y visitas.
+- **Vista previa del enlace por negocio:** `/reservas/<slug>` pasa por la función `api/reserva.js`, que pone título, descripción, imagen para compartir (`web.og`, 1200×630), íconos (`web.icono`, `web.icono180`), datos para Google (LodgingBusiness) y los datos de la página ya incluidos. Si la base no responde, entrega la página sin cambios.
 - Cada cabaña es una unidad con `alojamiento` (tarifa, tarifa alta, capacidad, mínimo de noches, comodidades). Las reglas generales (check-in/out, % de abono, temporadas, datos de pago, reglas de la casa) van en `empresas.web`.
 - El público solo llama a `web_cabanas`, `web_reservar` y `web_resena`. El precio lo calcula el servidor y la base impide fechas cruzadas en una misma cabaña.
 
@@ -59,5 +60,7 @@ Proyecto Supabase `qipo-arriendos`. Las migraciones están en `supabase/migratio
 | `20261130020000_cabanas_ubicacion_exacta.sql` | aplicada |
 | `20261130030000_resenas_despues_checkout.sql` | aplicada |
 | `20261130040000_tarjeta_socio.sql` | aplicada (en 3 partes: `tarjeta_socio_1_esquema`, `_2_reservar`, `_3_web`) |
+| `20261201000000_cabanas_cancelacion.sql` | aplicada |
+| `20261201010000_cabanas_vista_previa.sql` | aplicada |
 
 Los administradores de plataforma (Torre de Control HM) se cargan en `privado.admins_invitados` directamente en la base y quedan activos al registrarse con ese correo. La función `plataforma_empresas()` resume cada empresa cliente (plan, estado, unidades, ingreso mensual). Todo lo de plataforma exige verificación en dos pasos, y Soporte HM entra a una empresa solo con un acceso temporal de 2 horas (`abrir_acceso_soporte`) que el cliente ve en su bitácora.
