@@ -257,7 +257,6 @@
   </div></nav>
 
   <header class="hero sin-foto" id="hero"><div class="wrap">
-    <img class="hero-logo" id="hero-logo" alt="" hidden/>
     <h1 class="serif" id="titulo">Cargando…</h1>
     <p id="descripcion"></p>
     <div class="sellos" id="sellos"></div>
@@ -406,7 +405,7 @@ function aplicarMarca() {
     document.querySelector('meta[name="theme-color"]').content = E.color;
   }
   const logo = imgSegura(E.logo);
-  if (logo) { $("nav-logo").src = logo; $("nav-logo").hidden = false; $("hero-logo").src = logo; $("hero-logo").hidden = false; }
+  if (logo) { $("nav-logo").src = logo; $("nav-logo").hidden = false; }
   $("nav-nombre").textContent = E.titulo;
   $("titulo").textContent = E.titulo;
   $("descripcion").textContent = E.descripcion || "";
