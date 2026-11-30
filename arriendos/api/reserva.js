@@ -76,7 +76,7 @@ function armar(html, d, slug, origen) {
     .replace(/<title>[^<]*<\/title>\s*/, "")
     .replace(/<meta name="description"[^>]*>\s*/, "")
     .replace(/<meta name="theme-color"[^>]*>\s*/, m => /^#[0-9a-f]{6}$/i.test(E.color || "") ? "" : m)
-    .replace(/<link rel="icon"[^>]*>\s*/, m => icono ? "" : m)
+    .replace(/<link rel="icon" href="[^"]*"\/>\s*/, m => icono ? "" : m)
     .replace("</head>", `  ${head}\n</head>`)
     .replace('<h1 class="serif" id="titulo">Cargando…</h1>', `<h1 class="serif" id="titulo">${esc(E.titulo || E.nombre)}</h1>`)
     .replace('<p id="descripcion"></p>', `<p id="descripcion">${esc(E.descripcion || "")}</p>`);
