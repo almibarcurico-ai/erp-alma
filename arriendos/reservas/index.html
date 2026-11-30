@@ -47,6 +47,7 @@
     .btn:disabled { opacity: .55; cursor: default; transform: none; box-shadow: none; }
     .btn-p { background: var(--p); color: #fff; border-color: var(--p); }
     .btn-wa { background: var(--wa); color: #fff; border-color: var(--wa); }
+    .btn-waze { background: #33CCFF; color: #0B2A3A; border-color: #33CCFF; }
     .btn-vidrio { background: rgba(255,255,255,.12); color: #fff; border-color: rgba(255,255,255,.28); }
     .btn-bloque { width: 100%; }
 
@@ -293,7 +294,7 @@
           <h3>Ubicación</h3>
           <div id="mapa"></div>
           <div id="lugar" style="color:var(--dim);margin-bottom:12px"></div>
-          <a class="btn" id="como-llegar" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Cómo llegar</a>
+          <a class="btn btn-waze" id="como-llegar" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3a8 8 0 0 0-8 8c0 1.6.5 3.1 1.3 4.3L4 19l3.9-1.2A8 8 0 1 0 12 3Z"/><circle cx="9" cy="10.5" r=".9"/><circle cx="15" cy="10.5" r=".9"/><path d="M9 14c1.6 1.3 4.4 1.3 6 0"/></svg>Vamos con Waze</a>
         </div>
       </div>
     </div></section>
@@ -434,7 +435,7 @@ function aplicarMarca() {
   const c0 = cabanas.find(c => c.lat != null && c.lng != null);
   if (c0) {
     $("lugar").textContent = [c0.comuna, c0.ciudad].filter(Boolean).join(", ");
-    $("como-llegar").href = `https://www.google.com/maps/search/?api=1&query=${c0.lat},${c0.lng}`;
+    $("como-llegar").href = `https://waze.com/ul?ll=${c0.lat},${c0.lng}&navigate=yes`;
     if (window.L) { const m = L.map("mapa", { scrollWheelZoom: false }).setView([c0.lat, c0.lng], 13); L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap" }).addTo(m); L.circleMarker([c0.lat, c0.lng], { radius: 11, color: "#fff", weight: 3, fillColor: getComputedStyle(document.documentElement).getPropertyValue("--p").trim(), fillOpacity: 1 }).addTo(m); }
   } else $("panel-ubicacion").hidden = true;
   // Pie
