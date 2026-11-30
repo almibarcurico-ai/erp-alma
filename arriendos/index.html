@@ -3656,6 +3656,16 @@ function WebCard() {
   const [w, setW] = useState(() => ({ activa: false, titulo: "", descripcion: "", color: "#1A3A8A", whatsapp: "", email: "", ...st.empresa.web, slug: st.empresa.slug || aSlug(st.empresa.nombre) }));
   const set = (k, v) => setW(x => ({ ...x, [k]: v }));
   const [subiendoLogo, setSubiendoLogo] = useState(false);
+  const [subiendoPortada, setSubiendoPortada] = useState(false);
+  const elegirPortada = async e => {
+    const f = e.target.files[0]; e.target.value = "";
+    if (!f) return;
+    if (!/^image\//.test(f.type)) return toast("Elige una imagen");
+    setSubiendoPortada(true);
+    try { set("portada", await subirFoto(st.empresa.id, await comprimirImagen(f, 1920, 0.8))); toast("Portada cargada. Presiona Guardar para publicarla."); }
+    catch (err) { toast("No se pudo subir la portada: " + mensajeError(err)); }
+    setSubiendoPortada(false);
+  };
   const elegirLogo = async e => {
     const f = e.target.files[0]; e.target.value = "";
     if (!f) return;
@@ -3674,7 +3684,7 @@ function WebCard() {
     // sin un teléfono o correo los interesados no tienen cómo escribir (salvo el formulario)
     if (w.activa && !(w.whatsapp || st.empresa.telefono || w.email || st.empresa.email) && !confirm("La página no tiene WhatsApp ni correo de contacto: los interesados solo podrán usar el formulario. ¿Publicarla de todas formas?")) return;
     // solo los datos de esta tarjeta: lo de reservas (cabañas) se guarda en su propia tarjeta
-    const web = { activa: w.activa, titulo: w.titulo, descripcion: w.descripcion, color: w.color, whatsapp: w.whatsapp, email: w.email, logo: w.logo || "" };
+    const web = { activa: w.activa, titulo: w.titulo, descripcion: w.descripcion, color: w.color, whatsapp: w.whatsapp, email: w.email, logo: w.logo || "", portada: w.portada || "" };
     update(s => { s.empresa = { ...s.empresa, slug, web: { ...s.empresa.web, ...web } }; }, `${w.activa ? "Publicó" : "Actualizó"} la página web (${slug})`);
     setW(x => ({ ...x, slug }));
     toast(w.activa ? "Página web publicada" : "Guardado (la página está desactivada)");
@@ -3700,6 +3710,14 @@ function WebCard() {
             {w.logo && <button type="button" className="btn btn-ghost btn-sm" onClick={() => set("logo", "")}>Quitar</button>}
           </div>
         </Campo>
+        {esCabanas(st) && <Campo label="Foto de portada (fondo)">
+          <div className="row" style={{ flexWrap: "nowrap" }}>
+            {w.portada && <img src={w.portada} alt="Portada" style={{ height: 38, width: 68, objectFit: "cover", borderRadius: 6 }} />}
+            <label className="btn btn-ghost btn-sm" style={{ cursor: "pointer" }}>{subiendoPortada ? "Subiendo…" : w.portada ? "Cambiar" : "Subir foto"}
+              <input type="file" accept="image/*" hidden disabled={subiendoPortada} onChange={elegirPortada} /></label>
+            {w.portada && <button type="button" className="btn btn-ghost btn-sm" onClick={() => set("portada", "")}>Quitar</button>}
+          </div>
+        </Campo>}
         <Campo label="Color principal"><input className="input" type="color" style={{ height: 38, padding: 4 }} value={w.color || "#1A3A8A"} onChange={e => set("color", e.target.value)} /></Campo>
         <Campo label="Presentación" span><textarea className="input" rows={2} value={w.descripcion} onChange={e => set("descripcion", e.target.value)} placeholder={esCabanas(st) ? "Ej: Cabañas full equipadas para 2 a 8 personas, con tinajas al aire libre, a pasos del río." : "Ej: Corredora de propiedades en Santiago desde 2010. Arriendo y venta de casas, departamentos y locales."} /></Campo>
       </div>
